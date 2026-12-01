@@ -1,0 +1,21 @@
+{
+  "name": "brick_aa",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Abstract Algebra I & II proof game with a browser-based Lean kernel",
+  "license": "GPL-3.0-only",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "build": "node node_modules/lean4bricks/scripts/fetch-runtime.mjs && node scripts/build.mjs",
+    "test": "npm run build && node --test test/course.test.mjs",
+    "test:wasm": "npm run build && node test/wasm.mjs",
+    "prestart": "npm run build",
+    "start": "node scripts/serve.mjs"
+  },
+  "dependencies": {
+    "lean4bricks": "https://codeload.github.com/ai4mathproject/lean4bricks/tar.gz/c5e915618184ae668c5bb0b5533dc2c40c0a69ec"
+  }
+}
