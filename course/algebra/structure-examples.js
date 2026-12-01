@@ -33,13 +33,24 @@ const concrete = algebraWorld({ ...chapter, prelude:powersAndTurns+'\n\n'+homDef
     title:['用剩余类给四种转动编号','Label the four turns by residues'],
     intro:['Turn 中的四个元素依次编号 0、1、2、3。选出一个逆向解码器，验证两个方向都还原，再检查转动相乘怎样变成模 4 加法。',
       'Label the four elements of Turn by 0, 1, 2 and 3. Choose a decoder, check both round trips and show how multiplication becomes addition modulo four.'],
-    hint:['Turn.ofTicks 接受自然数。用 i.val 读取剩余类的代表，再按四种转动逐项核对。',
-      'Turn.ofTicks accepts a natural count. Read a residue using i.val, then check the four possible turns.'],
+    hint:['Turn.ofTicks 接受自然数。用 i.val 读取剩余类的代表。readTurnTicks 给出按模 4 取回的标号，Fin.eq_of_val_eq 允许直接比较标号。',
+      'Turn.ofTicks accepts a natural count. Read a residue using i.val. The lemma readTurnTicks computes the label modulo four and Fin.eq_of_val_eq lets you compare labels.'],
     takeaway:['这个显式同构把四分之一转送到 [1]₄，把转动的复合送到模加法。','This explicit isomorphism sends a quarter-turn to [1]₄ and rotation composition to modular addition.'],
-    prelude:'def turnIndex (t : Turn) : Fin 4 := ⟨t.ticks, by cases t <;> decide⟩',
+    prelude:`def turnIndex (t : Turn) : Fin 4 := ⟨t.ticks, by cases t <;> decide⟩
+
+theorem readTurnTicks (k : Nat) : (Turn.ofTicks k).ticks = k % 4 := by
+  have readReduced : ∀ i : Fin 4, (Turn.ofTicks i.val).ticks = i.val := by decide
+  have read := readReduced (Fin.ofNat 4 k)
+  change (Turn.ofTicks (k % 4)).ticks = k % 4 at read
+  have reduced : Turn.ofTicks (k % 4) = Turn.ofTicks k := by
+    unfold Turn.ofTicks
+    rw [Nat.mod_mod]
+  rw [reduced] at read
+  exact read`,
     binders:'',goal:'∃ back : Fin 4 → Turn, (∀ t, back (turnIndex t) = t) ∧ (∀ i, turnIndex (back i) = i) ∧ ∀ a b, turnIndex (a*b) = turnIndex a + turnIndex b',
-    steps:['refine ⟨fun i => Turn.ofTicks i.val, ?_, ?_, ?_⟩','intro t','cases t <;> rfl','decide','intro a b','cases a <;> cases b <;> rfl'],
-    options:{refine:['⟨fun _ => Turn.still, ?_, ?_, ?_⟩']},invalid:['refine ⟨fun _ => Turn.still, ?_, ?_, ?_⟩\nintro t\nrfl'],
+    steps:['use fun i => Turn.ofTicks i.val', 'constructor','intro t','cases t','rfl','rfl','rfl','rfl','constructor','intro i','apply Fin.eq_of_val_eq',
+      'exact (readTurnTicks i.val).trans (Nat.mod_eq_of_lt i.isLt)','intro a b','apply Fin.eq_of_val_eq','exact readTurnTicks (a.ticks + b.ticks)'],
+    invalid:['use fun _ => Turn.still\nconstructor\nintro t\nrfl'],
   },
 ]});
 
@@ -58,9 +69,9 @@ def rotateProduct (x y : SquareRotation) : SquareRotation :=
     takeaway:['旋转子群等于 C₄ 的一个具体模型。整个 D₄ 还包含翻转标志为 true 的四个元素。',
       'The rotation subgroup realizes C₄. The full D₄ also contains the four elements whose flip flag is true.'],
     binders:'',goal:'∃ back : SquareRotation → Fin 4, (∀ i, back (squareTurn i) = i) ∧ (∀ x, squareTurn (back x) = x) ∧ ∀ i j, squareTurn (i+j) = rotateProduct (squareTurn i) (squareTurn j)',
-    steps:['refine ⟨fun x => x.val.1, ?_, ?_, ?_⟩','intro i','rfl','intro x','apply Subtype.ext','apply Prod.ext','rfl',
+    steps:['use fun x => x.val.1', 'constructor','intro i','rfl','constructor','intro x','apply Subtype.ext','apply Prod.ext','rfl',
       'exact x.property.symm','intro i j','apply Subtype.ext','exact (dRotAdd i j).symm'],
-    options:{refine:['⟨fun _ => 0, ?_, ?_, ?_⟩'],exact:['x.property']},invalid:['refine ⟨fun _ => 0, ?_, ?_, ?_⟩\nintro i\nrfl'],
+    options:{exact:['x.property']},invalid:['use fun _ => 0\nconstructor\nintro i\nrfl'],
   },
 ]});
 
@@ -74,7 +85,7 @@ const properties = algebraWorld({...chapter, prelude:powersAndTurns+'\n\n'+homDe
     takeaway:['保持乘法的双射一旦有了逆函数，逆函数的保乘性就随之确定。',
       'Once a multiplicative bijection has an inverse function, the product law for the inverse follows.'],
     binders:maps+' (r : K → G) (leftInv : ∀ x, r (f x) = x) (rightInv : ∀ y, f (r y) = y)',goal:'PreservesMul r',
-    steps:['intro u v','have inj : Function.Injective f := Function.LeftInverse.injective leftInv','apply inj','rw [hm, rightInv, rightInv, rightInv]'],
+    steps:['intro u v','have inj : Function.Injective f := Function.LeftInverse.injective leftInv','apply inj','rw [hm]', 'rw [rightInv]', 'rw [rightInv]', 'rw [rightInv]'],
     options:{rw:['leftInv'],exact:['hm _ _']},invalid:['intro u v\nexact (hm (r u) (r v)).symm'],
   },
   {
@@ -97,7 +108,7 @@ const properties = algebraWorld({...chapter, prelude:powersAndTurns+'\n\n'+homDe
     takeaway:['同构保留了一个元素的全部回归次数，也就保留最早的正回归次数。',
       'An isomorphism preserves every return time of an element and therefore the first positive return time.'],
     binders:maps+' (inj : Function.Injective f) (g : G) (k : Nat)',goal:'gpow g k = 1 ↔ gpow (f g) k = 1',
-    steps:['constructor','intro returns','rw [← imageOfPower f hm, returns, homUnit f hm]',
+    steps:['constructor','intro returns','rw [← imageOfPower f hm]', 'rw [returns]', 'rw [homUnit f hm]',
       'intro returns','apply inj','simpa only [imageOfPower f hm, homUnit f hm] using returns'],
     options:{rw:['← returns'],exact:['returns']},invalid:['constructor\nintro returns\nexact returns'],
   },
@@ -109,7 +120,7 @@ const properties = algebraWorld({...chapter, prelude:powersAndTurns+'\n\n'+homDe
       'Use sameReturns backwards for minimality. An early return of the image would force an early return of the original element.'],
     takeaway:['任意单射群同态都保持有限元素阶，群同构自然也具有这一性质。','Every injective homomorphism preserves finite element orders, in particular every group isomorphism.'],
     binders:maps+' (inj : Function.Injective f) (g : G) (d : Nat) (ord : HasOrder g d)',goal:'HasOrder (f g) d',
-    steps:['obtain ⟨pos, returns, first⟩ := ord','refine ⟨pos, (sameReturns f hm inj g d).mp returns, ?_⟩','intro k hk earlier','apply first k hk','exact (sameReturns f hm inj g k.val).mpr earlier'],
+    steps:['obtain ⟨pos, returns, first⟩ := ord','constructor', 'exact pos', 'constructor', 'exact (sameReturns f hm inj g d).mp returns','intro k hk earlier','apply first k hk','exact (sameReturns f hm inj g k.val).mpr earlier'],
     options:{exact:['earlier']},invalid:['exact ord'],
   },
   {
@@ -119,9 +130,12 @@ const properties = algebraWorld({...chapter, prelude:powersAndTurns+'\n\n'+homDe
     hint:['假设有单射同态 f，先算 f Turn.quarter 的平方，再通过 sameReturns 把这个周期带回源群。',
       'Assume an injective homomorphism f. Square f Turn.quarter in the target, then transfer that return time back using sameReturns.'],
     takeaway:['同样的群阶不能决定群结构。两群在元素阶上的差别排除了任何同构。','The cardinality of a group does not determine its structure. The difference in element orders rules out every isomorphism.'],
-    prelude:switchGroups,binders:'',goal:'¬ ∃ f : Turn → Bool × Bool, PreservesMul f ∧ Function.Injective f',
-    steps:['intro claimed','obtain ⟨f, hm, inj⟩ := claimed','have squares : ∀ y : Bool × Bool, gpow y 2 = 1 := by decide',
-      'have early := (sameReturns f hm inj Turn.quarter 2).mpr (squares _)','exact (by decide : gpow Turn.quarter 2 ≠ 1) early'],
+    prelude:switchGroups + `
+
+theorem allSwitchSquares : ∀ y : Bool × Bool, gpow y 2 = 1 := by decide
+theorem quarterSquareMoves : gpow Turn.quarter 2 ≠ 1 := by decide`, binders:'',goal:'¬ ∃ f : Turn → Bool × Bool, PreservesMul f ∧ Function.Injective f',
+    steps:['intro claimed','obtain ⟨f, hm, inj⟩ := claimed','have squares := allSwitchSquares (f Turn.quarter)',
+      'have early := (sameReturns f hm inj Turn.quarter 2).mpr squares','exact quarterSquareMoves early'],
     options:{have:['early := squares (f Turn.half)']},invalid:['intro claimed\nobtain ⟨f, hm, inj⟩ := claimed\nexact inj rfl'],
   },
   {
@@ -146,7 +160,9 @@ const properties = algebraWorld({...chapter, prelude:powersAndTurns+'\n\n'+homDe
 ]});
 export const mapExampleLevels=[...concrete,...rotations,...properties];
 
-const obstructTheory=`def mirrorAxis : CourseSubgroup (Dih 4) where
+const obstructTheory=`theorem quarterNotBack : (1 : Fin 4) ≠ -1 := by decide
+
+def mirrorAxis : CourseSubgroup (Dih 4) where
   mem g := g.1 = 0
   unit := rfl
   product := by
@@ -173,9 +189,9 @@ export const obstructionLevels=algebraWorld({
       takeaway:['换第一个因子的代表元会改变乘积所在的陪集，这里已经看见良定义性的障碍。',
         'Changing the representative of the first factor changes the coset of the product. This is the obstruction to well-definedness.'],
       name:'mirrorObstruction',binders:'',goal:'SameCoset mirrorAxis 1 (dRef 4) ∧ ¬ SameCoset mirrorAxis (dGen 4) (dRef 4 * dGen 4)',
-      steps:['refine ⟨⟨dRef 4, rfl, one_mul _⟩, ?_⟩','rintro ⟨k, hk, ek⟩',
+      steps:['constructor', 'use dRef 4', 'constructor', 'rfl', 'exact one_mul _','rintro ⟨k, hk, ek⟩',
         'have angle : (1 : Fin 4) + k.1 = -1 := congrArg Prod.fst ek',
-        'rw [show k.1 = 0 from hk, Fin.add_zero] at angle','exact (by decide : (1 : Fin 4) ≠ -1) angle'],
+        'change k.1 = 0 at hk', 'rw [hk, Fin.add_zero] at angle','exact absurd angle quarterNotBack'],
       options:{have:['angle := congrArg Prod.snd ek'],exact:['hk']},invalid:['exact ⟨⟨dRef 4, rfl, one_mul _⟩, fun h => h⟩'],
     },
     {
@@ -188,7 +204,7 @@ export const obstructionLevels=algebraWorld({
         'Left cosets always form a quotient set. Normality is the condition that lets the group operation descend to it.'],
       binders:'',goal:'¬ ∃ op : Quotient (cosetSetoid mirrorAxis) → Quotient (cosetSetoid mirrorAxis) → Quotient (cosetSetoid mirrorAxis), ∀ a b, op (mirrorClass a) (mirrorClass b) = mirrorClass (a*b)',
       steps:['intro claimed','obtain ⟨op, rule⟩ := claimed','have same : mirrorClass 1 = mirrorClass (dRef 4) := Quotient.sound mirrorObstruction.1',
-        'have products := congrArg (fun c => op c (mirrorClass (dGen 4))) same','change op (mirrorClass 1) (mirrorClass (dGen 4)) = op (mirrorClass (dRef 4)) (mirrorClass (dGen 4)) at products','rw [rule, rule, one_mul] at products','apply mirrorObstruction.2','exact Quotient.exact products'],
+        'have products := congrArg (fun c => op c (mirrorClass (dGen 4))) same','change op (mirrorClass 1) (mirrorClass (dGen 4)) = op (mirrorClass (dRef 4)) (mirrorClass (dGen 4)) at products','rw [rule] at products', 'rw [rule] at products', 'rw [one_mul] at products','apply mirrorObstruction.2','exact Quotient.exact products'],
       options:{apply:['Quotient.sound']},invalid:['intro claimed\nexact mirrorObstruction.2 claimed'],
     },
   ],

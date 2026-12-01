@@ -128,7 +128,7 @@ export const sdInternalLessons = [
     steps:['intro p q e', 'have eqn : p.1.val * p.2.val = q.1.val * q.2.val := e',
       'have shift := sdShiftFactors eqn','have inH : H.mem (q.1.val⁻¹ * p.1.val) := shift.symm ▸ sdDiffRight p.2 q.2',
       'have first := sdDifferenceOne (meet _ (sdDiffLeft p.1 q.1) inH)','rw [first] at eqn',
-      'exact Prod.ext (Subtype.ext first) (Subtype.ext (cancelLeft G q.1.val eqn))'],
+      'apply Prod.ext', 'apply Subtype.ext', 'exact first', 'apply Subtype.ext', 'exact cancelLeft G q.1.val eqn'],
     options:{exact:['Subtype.ext first', 'shift']}, invalid:['intro p q e\nexact e'],
   },
   {
@@ -142,7 +142,7 @@ export const sdInternalLessons = [
     binders:internal+' (normal : SdNormal N) '+meet+' '+cover,
     goal:'(∀ p q, '+build+' (sdMul ('+internalAction+') p q) = '+build+' p * '+build+' q) ∧ Function.Injective ('+build+') ∧ Function.Surjective ('+build+')',
     steps:['constructor', 'exact sdAssembleProduct N normal (sdInclude H) (sdIncludeMul H)', 'constructor',
-      'exact sdInternalUnique N H meet','intro g','obtain ⟨a, b, ha, hb, eqn⟩ := cover g','exact ⟨(⟨a, ha⟩, ⟨b, hb⟩), eqn⟩'],
+      'exact sdInternalUnique N H meet','intro g','obtain ⟨a, b, ha, hb, eqn⟩ := cover g','use (⟨a, ha⟩, ⟨b, hb⟩)', 'exact eqn'],
     options:{exact:['sdInternalUnique H N meet']}, invalid:['constructor\nexact sdInternalUnique N H meet'],
   },
   {
@@ -184,13 +184,17 @@ export const sdInternalLessons = [
   rw [E.proj_mul, kernel, E.section_law, one_mul]
 
 theorem sdUndoRight {G : Type} [Group G] (g h : G) : (g * h⁻¹) * h = g := by
-  rw [mul_assoc, inv_mul, mul_one]`,
+  rw [mul_assoc, inv_mul, mul_one]
+
+def splitCoordinates {G Q : Type} [Group G] [Group Q] (E : SdSplit G Q) (g : G) :
+    Members (sdSplitKernel E) × Q :=
+  (⟨sdResidual E g, sdResidualKernel E g⟩, E.proj g)`,
     binders:split, goal:'∃ back : G → '+coords+', (∀ g, '+join+' (back g) = g) ∧ (∀ p, back ('+join+' p) = p) ∧ ∀ p q, '+join+' (sdMul ('+splitAction+') p q) = '+join+' p * '+join+' q',
-    steps:['refine ⟨fun g => (⟨sdResidual E g, sdResidualKernel E g⟩, E.proj g), ?_, ?_, sdAssembleProduct _ _ _ _⟩',
-      'intro g','exact sdUndoRight g (E.lift (E.proj g))','intro p','have quotient := sdProjectPair E p',
-      'refine Prod.ext (Subtype.ext ?_) quotient',
+    steps:['use splitCoordinates E', 'constructor',
+      'intro g','exact sdUndoRight g (E.lift (E.proj g))','constructor','intro p','have quotient := sdProjectPair E p',
+      'apply Prod.ext', 'apply Subtype.ext',
       'change (p.1.val * E.lift p.2) * (E.lift (E.proj (p.1.val * E.lift p.2)))⁻¹ = p.1.val',
-      'rw [quotient, mul_assoc, mul_inv, mul_one]'],
-    options:{rw:['E.section_law','mul_inv'],exact:['p.1.property','E.proj_mul']},invalid:['refine ⟨fun g => (1, E.proj g), ?_, ?_, ?_⟩\nintro g\nrfl'],
+      'rw [quotient]', 'rw [mul_assoc]', 'rw [mul_inv]', 'rw [mul_one]','exact quotient','exact sdAssembleProduct _ _ _ _'],
+    options:{rw:['E.section_law','mul_inv'],exact:['p.1.property','E.proj_mul']},invalid:['use fun g => (1, E.proj g)\nconstructor\nintro g\nrfl'],
   },
 ];

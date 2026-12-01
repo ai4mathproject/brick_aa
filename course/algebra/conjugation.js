@@ -1,7 +1,7 @@
 import { algebraWorld } from './lesson.js';
 import { groupResults } from './foundations.js';
 import { groupPrelude, subgroupSetDefinition } from './theory.js';
-import { countingLevels, triangleSymmetryDefinition } from './actions.js';
+import { countingLevels, triangleSymmetryDefinition, orderFifteenFacts } from './actions.js';
 
 export const conjElementDefinition = `def conjElem {G : Type} [Group G] (g x : G) : G := (g * x) * g⁻¹`;
 
@@ -63,6 +63,8 @@ theorem oneAxis_subgroup : IsSubgroupSet oneAxis := by
   unfold IsSubgroupSet
   decide
 
+theorem movedAxisOutside : ¬ oneAxis (conjElem rotation reflection) := by decide
+
 theorem conjugatedFlag (g x : TriangleSym) :
     (conjElem g x).2 = xor (xor g.2 x.2) g.2 := rfl`;
 
@@ -87,9 +89,9 @@ export const conjugationLevels = algebraWorld({
         'Reflection conjugates rotation to rotation⁻¹. Conjugation sends one group element to another that you can compute.'],
       prelude: triangleSymmetryDefinition, binders: '',
       goal: '∃ g : TriangleSym, g ≠ 1 ∧ conjElem g rotation = rotation⁻¹',
-      steps: ['refine ⟨reflection, ?_, ?_⟩', 'decide', 'rfl'],
-      options: {refine: ['⟨rotation, ?_, ?_⟩', '⟨1, ?_, ?_⟩']},
-      invalid: ['refine ⟨rotation, ?_, ?_⟩\ndecide\nrfl'],
+      steps: ['use reflection', 'constructor', 'decide', 'rfl'],
+      options: {use: ['rotation', '1']},
+      invalid: ['use rotation\ndecide\nrfl'],
     },
     {
       name: 'conjCompose',
@@ -118,10 +120,10 @@ export const conjugationLevels = algebraWorld({
         'Conjugation also acts on subsets. To identify these two images you supplied a preimage for each direction of membership.'],
       binders: group + ' (g h : G) (H : G → Prop)', goal: 'conjSet g (conjSet h H) = conjSet (g * h) H',
       steps: ['funext y', 'apply propext', 'constructor', 'intro hy', 'obtain ⟨u, hu, hgu⟩ := hy',
-        'obtain ⟨x, hx, hxu⟩ := hu', 'refine ⟨x, hx, ?_⟩', 'rw [conjCompose, hxu]', 'exact hgu',
-        'intro hy', 'obtain ⟨x, hx, hxy⟩ := hy', 'refine ⟨conjElem h x, ⟨x, hx, rfl⟩, ?_⟩',
+        'obtain ⟨x, hx, hxu⟩ := hu', 'use x', 'constructor', 'exact hx', 'rw [conjCompose, hxu]', 'exact hgu',
+        'intro hy', 'obtain ⟨x, hx, hxy⟩ := hy', 'use conjElem h x', 'constructor', 'use x', 'exact ⟨hx, rfl⟩',
         'rw [← conjCompose]', 'exact hxy'],
-      options: {refine: ['⟨u, hu, ?_⟩', '⟨conjElem g x, ?_, ?_⟩']},
+      options: {use: ['u', 'conjElem g x']},
       invalid: ['funext y\napply propext\nconstructor\nintro hy\nobtain ⟨u, hu, hgu⟩ := hy\nexact ⟨u, hu, hgu⟩'],
     },
     {
@@ -133,12 +135,12 @@ export const conjugationLevels = algebraWorld({
       takeaway: ['因此共轭作用可以限制在所有子群组成的集合上。下一关可以问这个作用固定了哪些子群。',
         'Conjugation restricts to an action on the set of subgroups. You can now ask which subgroups it fixes.'],
       binders: group + ' (g : G) (H : G → Prop) (hs : IsSubgroupSet H)', goal: 'IsSubgroupSet (conjSet g H)',
-      steps: ['refine ⟨⟨1, hs.1, ?_⟩, ?_, ?_⟩', 'exact conjUnit g', 'intro u v hu hv',
-        'obtain ⟨a, ha, rfl⟩ := hu', 'obtain ⟨b, hb, rfl⟩ := hv',
-        'exact ⟨a * b, hs.2.1 a b ha hb, conjMul g a b⟩', 'intro u hu', 'obtain ⟨a, ha, rfl⟩ := hu',
-        'exact ⟨a⁻¹, hs.2.2 a ha, conjInv g a⟩'],
+      steps: ['constructor', 'use 1', 'constructor', 'exact hs.1', 'exact conjUnit g', 'constructor',
+        'intro u v hu hv', 'obtain ⟨a, ha, rfl⟩ := hu', 'obtain ⟨b, hb, rfl⟩ := hv', 'use a * b',
+        'constructor', 'exact hs.2.1 a b ha hb', 'exact conjMul g a b', 'intro u hu', 'obtain ⟨a, ha, rfl⟩ := hu', 'use a⁻¹',
+        'constructor', 'exact hs.2.2 a ha', 'exact conjInv g a'],
       options: {exact: ['⟨b * a, hs.2.1 b a hb ha, conjMul g b a⟩', '⟨a, ha, rfl⟩']},
-      invalid: ['refine ⟨⟨g, hs.1, ?_⟩, ?_, ?_⟩'],
+      invalid: ['constructor\nuse g\nconstructor\nexact hs.1'],
     },
     {
       name: 'normalIffFixed',
@@ -152,10 +154,10 @@ export const conjugationLevels = algebraWorld({
         'A normal subgroup is a global fixed point of conjugation on subgroups. Using g⁻¹ supplied the missing containment.'],
       binders: group + ' (H : G → Prop) (hs : IsSubgroupSet H)', goal: 'IsNormal H ↔ ∀ g, conjSet g H = H',
       steps: ['constructor', 'intro hn g', 'funext y', 'apply propext', 'constructor', 'intro hy',
-        'obtain ⟨x, hx, rfl⟩ := hy', 'exact hn.2 g x hx', 'intro hy',
-        'refine ⟨conjElem g⁻¹ y, hn.2 g⁻¹ y hy, ?_⟩', 'rw [← conjCompose, mul_inv, conjOne]',
-        'intro fixed', 'refine ⟨hs, ?_⟩', 'intro g x hx', 'rw [← fixed g]', 'exact ⟨x, hx, rfl⟩'],
-      options: {refine: ['⟨conjElem g y, hn.2 g y hy, ?_⟩'], rw: ['fixed g', 'inv_mul']},
+        'obtain ⟨x, hx, rfl⟩ := hy', 'exact hn.2 g x hx', 'intro hy', 'use conjElem g⁻¹ y',
+        'apply And.intro (hn.2 g⁻¹ y hy)', 'rw [← conjCompose, mul_inv, conjOne]', 'intro fixed', 'apply And.intro hs',
+        'intro g x hx', 'rw [← fixed g]', 'use x', 'exact ⟨hx, rfl⟩'],
+      options: {use: ['conjElem g y'], rw: ['fixed g', 'inv_mul']},
       invalid: ['constructor\nintro hn g\nexact hn.2 g'],
     },
     {
@@ -167,24 +169,24 @@ export const conjugationLevels = algebraWorld({
       takeaway: ['共轭可以把 120° 旋转换成 240° 旋转，两者始终属于同一个三阶正规子群。',
         'Conjugation can exchange the rotations through 120° and 240°. Both remain in the same normal subgroup of order three.'],
       prelude: triangleSubgroups, binders: '', goal: 'IsNormal rotations',
-      steps: ['refine ⟨rotations_subgroup, ?_⟩', 'intro g x hx', 'change (conjElem g x).2 = false',
+      steps: ['constructor', 'exact rotations_subgroup', 'intro g x hx', 'change (conjElem g x).2 = false',
         'rw [conjugatedFlag, hx]', 'cases g.2', 'rfl', 'rfl'],
       options: {cases: ['x.2'], exact: ['hx']},
-      invalid: ['refine ⟨rotations_subgroup, ?_⟩\nintro g x hx\nexact hx'],
+      invalid: ['constructor\nexact rotations_subgroup\nintro g x hx\nexact hx'],
     },
     {
       title: ['让一条反射轴移动', 'Move one reflection axis'],
       intro: ['oneAxis 只含单位元和一个指定的反射。证明它是子群，再选一个共轭和一个成员，反驳它的正规性。',
         'The set oneAxis contains the identity and one chosen reflection. Verify the subgroup condition, then choose a conjugation and a member that refute normality.'],
-      hint: ['让被共轭的元素取 reflection，用 rotation 把它的轴转到另一条轴。decide 可以核查得到的具体对称是否还在原来的两元素集合里。',
-        'Conjugate reflection by rotation to move its axis to a different one. Decide can check membership of the resulting symmetry in the original two-element set.'],
+      hint: ['让被共轭的元素取 reflection，用 rotation 把它的轴转到另一条轴。把结果与原来两个元素比较，用 movedAxisOutside 给出具体反例。',
+        'Conjugate reflection by rotation to move its axis to a different one. Compare with the two original elements and use movedAxisOutside as a concrete counterexample.'],
       takeaway: ['反射子群的某个共轭是另一个二阶子群。要否定正规性，找到一次把成员送出集合的共轭就够了。',
         'One conjugate of this reflection subgroup is a different subgroup of order two. A single member moved outside the subgroup disproves normality.'],
       prelude: triangleSubgroups, binders: '', goal: 'IsSubgroupSet oneAxis ∧ ¬ IsNormal oneAxis',
-      steps: ['refine ⟨oneAxis_subgroup, ?_⟩', 'intro hn', 'have member : oneAxis reflection := Or.inr rfl',
-        'have moved := hn.2 rotation reflection member', 'exact (by decide : ¬ oneAxis (conjElem rotation reflection)) moved'],
+      steps: ['constructor', 'exact oneAxis_subgroup', 'intro hn', 'have member : oneAxis reflection := Or.inr rfl',
+        'have moved := hn.2 rotation reflection member', 'exact movedAxisOutside moved'],
       options: {have: ['moved := hn.2 reflection reflection member', 'moved := hn.2 1 reflection member']},
-      invalid: ['refine ⟨oneAxis_subgroup, ?_⟩\nintro hn\nhave member : oneAxis reflection := Or.inr rfl\nhave moved := hn.2 reflection reflection member\nexact (by decide : ¬ oneAxis (conjElem rotation reflection)) moved'],
+      invalid: ['constructor\nexact oneAxis_subgroup\nintro hn\nhave member : oneAxis reflection := Or.inr rfl\nhave moved := hn.2 reflection reflection member\nexact movedAxisOutside moved'],
     },
     {
       name: 'uniqueMemberNormal',
@@ -202,6 +204,7 @@ export const conjugationLevels = algebraWorld({
       invalid: ['apply (normalIffFixed H (subgroups H belongs)).mpr\nintro g\nexact unique H belongs'],
     },
     {
+      prelude: orderFifteenFacts,
       title: ['从十五阶群的计数得到正规性', 'From a count to normality at order fifteen'],
       intro: ['把十五阶群的所有 Sylow 5 子群各列一次，得到表 L，已知 H 在表中。Sylow 计数给出 L 的长度整除 3、模 5 余 1；共轭后的子群也在表中。用这些条件推出 H 正规。',
         'Let L list the Sylow 5-subgroups of a group of order fifteen, each once, with H in L. Sylow counting gives a length dividing 3 and congruent to 1 modulo 5. The list also contains each conjugate. Deduce that H is normal.'],
@@ -211,7 +214,7 @@ export const conjugationLevels = algebraWorld({
         'A count of one gives uniqueness. Closure under conjugation then makes the Sylow 5-subgroup of a group of order fifteen normal.'],
       binders: group + ' (L : List (G → Prop)) (H : G → Prop) (member : H ∈ L) (subgroups : ∀ K, K ∈ L → IsSubgroupSet K) (stable : ∀ g K, K ∈ L → conjSet g K ∈ L) (divides : L.length ∣ 3) (residue : L.length % 5 = 1)',
       goal: 'IsNormal H',
-      steps: ['have count := unique_of_small_cofactor L.length 3 5 (by decide) (by decide) divides residue',
+      steps: ['have count := unique_of_small_cofactor L.length 3 5 threePositive threeBelowFive divides residue',
         'apply uniqueMemberNormal (fun K ↦ K ∈ L) H member subgroups stable', 'intro K hK',
         'obtain ⟨U, hU⟩ := List.length_eq_one_iff.mp count', 'rw [hU] at hK', 'rw [hU] at member',
         'exact (List.eq_of_mem_singleton hK).trans (List.eq_of_mem_singleton member).symm'],

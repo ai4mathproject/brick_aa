@@ -25,7 +25,7 @@ diff --git a/i18n/courses/index.js b/i18n/courses/index.js
 @@ -69,7 +69,13 @@
    return prefix.slice(0, at > limit * .7 ? at : limit).trimEnd() + '…';
  }
- 
+
 -export function localizeLevel(level, resources) {
 +export function localizeLevel(level, resources, requestedLanguage = resources?.language ?? 'zh') {
 +  if (level.courseText) {
@@ -42,7 +42,7 @@ diff --git a/ui/application-matches.js b/ui/application-matches.js
 +++ b/ui/application-matches.js
 @@ -90,7 +90,8 @@
  }
- 
+
  async function context(level,prefix,operation,selected,compile,signal) {
 -  const known = new Set([...core,...(inventory[level.id] || []).map(index=>facts[index].name)]);
 +  const taught = level.referencePage?.theorems ?? (inventory[level.id] || []).map(i => facts[i]);
@@ -80,7 +80,7 @@ diff --git a/ui/reference/tactics.js b/ui/reference/tactics.js
      if (level.courseLibrary) {
        const entry = level.courseLibrary.tactics.get(name);
 -      return {name, ...entryMeaning(entry || {},lang), example:sample || entry?.example || name,
-+      return {name, ...(entry ? entryMeaning(entry,lang) : {description:def?.[zh ? 0 : 1] || name}), example:sample || entry?.example || name,
++      return {name, ...(entry ? entryMeaning(entry,lang) : {description:def?.[zh ? 0 : 1] || name}), example:name === 'use' ? (zh ? 'use 你选择的表达式' : 'use your_witness') : sample || entry?.example || name,
          firstAppearance:first?.id, origin:entry?.origin || first?.id};
      }
      return {name, description:def?.[zh ? 0 : 1] ?? name, example:sample || def?.[2] || name,
@@ -95,8 +95,8 @@ diff --git a/i18n/ui-words.js b/i18n/ui-words.js
 +  '逐点证明':'Prove pointwise', '整数推理':'Integer arithmetic', '按条件分类':'Split on a condition',
 +  '给分支命名':'Name branch evidence', '化简并提交':'Simplify using evidence', '展开定义':'Unfold a definition',
    '本关难度':'Level difficulty', '简单':'Easy', '标准':'Standard', '困难':'Hard',
-   '积木设置':'Block settings', '只显示适用规则':'Matching rules only',
-   'Lean 积木工作室':'Lean Proof Studio', 'Lean 证明游戏':'Lean proof games', '课程':'Course', '世界':'World', '关卡':'Level',
+   '策略设置':'Block settings', '只显示适用规则':'Matching rules only',
+   'Lean 证明工作室':'Lean Proof Studio', 'Lean 证明游戏':'Lean proof games', '课程':'Course', '世界':'World', '关卡':'Level',
 diff --git a/proof.js b/proof.js
 --- a/proof.js
 +++ b/proof.js
@@ -104,8 +104,25 @@ diff --git a/proof.js b/proof.js
 +import { withShortStackTrace } from './course/short-stack-trace.js';
  import { msg } from './i18n/ui.js';
  import { traceImport } from './runtime/trace-import.mjs';
- 
-@@ -74,6 +75,7 @@
+
+@@ -22,10 +23,14 @@
+   return {marks, startLines};
+ }
+
+-export function proofDocument(level, body, steps) {
++export function proofDocument(level, body, steps, observing = false) {
+   const trace = steps && brickBoundaries(steps);
++  const policy=level.proofPolicy;
++  const allowed=policy ? [...policy.tactics, ...(observing ? ['skip'] : [])] : [];
++  const original=allowed.includes('decide') ? level.statement : 'True';
++  const guard=policy ? 'aa_proof '+JSON.stringify(allowed.join(' '))+' ('+original+') '+(policy.startWithWitness ? '1' : '0')+' ' : '';
+   const prefix = [traceImport.trimEnd(), level.prelude, level.theoremHeader,
+-    trace ? '  brick_steps "start" {' : '  brick_start {'].join('\n') + '\n';
++    '  '+guard+(trace ? 'brick_steps "start" {' : 'brick_start {')].join('\n') + '\n';
+   const lines = body.replace(/\r\n?/g, '\n').split('\n');
+   const anchors = trace ? ' [\n' + trace.marks.map(n => '    ' + n).join(',\n') + '\n  ]' : '';
+   const source = prefix + lines.map(line => '    ' + line).join('\n')
+@@ -74,6 +79,7 @@
  export function makeProofChecker(compile) {
    // Only open, kernel-backed intermediate states are replayed. A full Run
    // always elaborates the entire theorem and checks its own axiom report.
@@ -113,7 +130,7 @@ diff --git a/proof.js b/proof.js
    let cachedLevel;
    const previews = new Map();
    function remember(key, state) {
-@@ -90,7 +92,7 @@
+@@ -90,10 +96,15 @@
        && steps.join('\n') === body;
      if (preview && traceable && previews.has(body)) return previews.get(body);
      const doc = proofDocument(level, body, traceable ? steps : undefined);
@@ -121,4 +138,108 @@ diff --git a/proof.js b/proof.js
 +    const result = await gradeWithTrace(level, body, traceable ? steps : undefined, doc, {
        onProgress, levelId: level.id, trustedPreludeLength: level.prelude.length,
      });
-     const messages = result.diagnostics || [];
+-    const messages = result.diagnostics || [];
++    const messages = (result.diagnostics || []).map(d => {
++      if (!level.proofPolicy || d.severity !== 'error' || !d.message.startsWith('The tactic provided to `fail_if_success` succeeded')) return d;
++      if (d.message.includes('(apply Exists.intro')) return {...d,message:msg('先用 use 选一个见证，再核对它是否满足条件。','Choose a witness with use before checking its properties.')};
++      if (d.message.includes('(guard_target =')) return {...d,message:msg('先完成本关的数学选择，decide 只用于核对具体情形。','Make the mathematical choice first. Use decide to check a specific case.')};
++      return d;
++    });
+     const evidence = /['‘](?:[\w.]+\.)?brickChallenge['’] (?:does not depend on any axioms|depends on axioms:\s*\[[^\]]*\])/;
+     const witness = messages.find(d =>
+       d.line === doc.witnessLine && d.severity === 'info' && evidence.test(d.message));
+diff --git a/ui/game.js b/ui/game.js
+--- a/ui/game.js
++++ b/ui/game.js
+@@ -1,3 +1,4 @@
++import { witnessInput, showLessonTools } from '../course/proof-controls.js';
+ import { availableCustom, blocksFromSource, builtInStep, choices, customParts, exactRewrite, moveStep, restoreDraft, serializeSteps, snapshotDraft } from './model.js';
+ import { attachDrag, attachDrop, button, element, paintHints, shell } from './view.js';
+ import { errorHint, goalHint, observedGoal } from './stage.js';
+@@ -222,6 +223,7 @@
+     invalidate();
+     persist();
+     if (!composing) scheduleCheck({delay});
++    if (witnessOnly !== Boolean(level.proofPolicy?.startWithWitness && !draft.source.trim())) renderPalette();
+     renderEditor();
+     renderStage();
+   }
+@@ -300,7 +302,11 @@
+     syncBlocks();
+     const next = draft.steps.slice();
+     next.splice(boundary ?? next.length, 0, step);
++    const freshWitness = level.blocks.some(b => b.id === step.id && b.inputKind === 'witness');
++    const wasWitnessOnly = witnessOnly;
++    if (freshWitness) paletteValues.delete(step.id);
+     editSteps(next);
++    if (freshWitness && !wasWitnessOnly) renderPalette();
+     if (draft.mode === 'blocks') revealStep(root, boundary ?? next.length - 1);
+   }
+
+@@ -384,6 +390,7 @@
+     $('[data-world]').textContent = msg('{world}　/　第 {n} 关', '{world} / Level {n}', {world:level.worldTitle || level.world, n:here.indexOf(index)+1});
+     document.title = level.title + ' · ' + uiText(game.title);
+     $('[data-title]').textContent = level.title;
++    showLessonTools($('[data-declaration]'), level);
+     $('[data-declaration]').textContent = (level.theoremHeader ?? level.statement).replace(/^theorem brickChallenge\b/, 'example');
+     $('[data-intro]').textContent = level.intro || '';
+     $('[data-intro]').hidden = !level.intro || $('[data-lesson-reading]').hasChildNodes();
+@@ -502,7 +509,8 @@
+     input.select();
+   }
+
+-  function argSelect(block, selected, free, onChange, label, fixedMenu, context) {
++  function argSelect(block, selected, free, onChange, label, fixedMenu, context, live = false) {
++    if (block.inputKind === 'witness') return witnessInput(root.ownerDocument, selected, label, onChange, live);
+     const select = element('select', 'argument');
+     select.setAttribute('aria-label', label);
+     const menu = fixedMenu || ruleOptions(block, context);
+@@ -559,7 +567,9 @@
+     })), level);
+   }
+
++  let witnessOnly = false;
+   function renderPalette() {
++    witnessOnly = Boolean(level.proofPolicy?.startWithWitness && !draft.source.trim());
+     refreshRuleFilter();
+     if (root.dataset.difficulty === 'hard' && rowMatches.length) {
+       rowMatches.splice(0).forEach(control => control.destroy());
+@@ -589,6 +599,7 @@
+       if (note.textContent) palette.append(note);
+     }
+     for (const item of level.blocks) {
++      if (witnessOnly && item.inputKind !== 'witness') continue;
+       const entry = element('div', 'palette-entry');
+       const mode = root.dataset.difficulty || 'auto', easy = mode === 'easy';
+       const filtered = ruleFilter.state !== 'off' && filterableRule(item);
+@@ -679,7 +690,7 @@
+           payload.precise = requestedChoice = null;
+           matched = null;
+           update();
+-        }, msg('{label}的参数', 'Argument for {label}', {label}), filtered ? args : undefined, paletteContext()));
++        }, msg('{label}的参数', 'Argument for {label}', {label}), filtered ? args : undefined, paletteContext(), true));
+       }
+       if (app) {
+         let verifiedAt = useSaved ? savedArg?.verifiedAt : undefined;
+@@ -773,8 +784,10 @@
+     title.append(element('strong', '', label));
+     if (def?.code.includes('{arg}') && (!app || appMode === 'auto')) {
+       title.append(argSelect(def, step.argument, step.free === true, (arg, manual) => {
++        const replacement = builtInStep(def,arg,manual);
++        if (!replacement) return;
+         const changed = draft.steps.slice();
+-        changed[i] = builtInStep(def, arg, manual);
++        changed[i] = replacement;
+         editSteps(changed);
+       }, msg('第 {n} 步的参数', 'Argument for step {n}', {n:i+1}), undefined, i === 0 ? level.context : liveOutcome?.rewriteContexts?.[i]));
+     }
+diff --git a/ui/game.css b/ui/game.css
+--- a/ui/game.css
++++ b/ui/game.css
+@@ -286,4 +286,6 @@
+ .brick-game .pending-branch { border-inline-start:2px solid var(--detail); padding-inline-start:.45rem; }
+ .brick-game .pending-branch[data-waiting] .branch-heading strong { color:var(--muted); }
+
++.brick-game .witness-input { width: 100%; min-width: 4em; box-sizing: border-box; }
++.brick-game .lesson-tools { margin: .35em 0; font-size: .86em; }
+ .brick-game :is(.tactic-help,.new-tactic) a { color:var(--leaf); }

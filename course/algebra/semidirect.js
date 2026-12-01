@@ -3,7 +3,7 @@ import { dihedralPrelude } from './dihedral-theory.js';
 import { homPrelude } from './theory.js';
 import { subgroupData } from './quotient-theory.js';
 import { homResults } from './quotients.js';
-import { sdTheory, sdDihedralTheory } from './semidirect-theory.js';
+import { sdActionRules, sdClockSetup, sdTheory, sdDihedralTheory } from './semidirect-theory.js';
 import { sdInternalTheory, sdInternalLessons } from './semidirect-internal.js';
 
 const chapter = {
@@ -11,7 +11,7 @@ const chapter = {
   description: ['用反射对旋转的作用重建二面体群，再检查哪些群扩张允许同态截面。',
     'Reconstruct the dihedral group from the action of reflections on rotations, then test extensions for homomorphic sections.'],
 };
-const square = { ...chapter, prelude: dihedralPrelude, afterUses: sdTheory + '\n\n' + sdDihedralTheory };
+const square = { ...chapter, prelude: dihedralPrelude, afterUses: sdActionRules + '\n\n' + sdClockSetup };
 const examples = algebraWorld({ ...square, lessons: [
   {
     title: ['两只开关各翻一次', 'Flip each switch once'],
@@ -22,8 +22,8 @@ const examples = algebraWorld({ ...square, lessons: [
     takeaway: ['这就是 C₂ × C₂ 的逐坐标乘法。两个独立的翻转可以交换顺序。',
       'This is componentwise multiplication in C₂ × C₂. The two independent flips commute.'],
     binders: '', goal: '∃ p q : Bool × Bool, xor p.1 p.2 = true ∧ xor q.1 q.2 = true ∧ switchMul p q = (true,true) ∧ switchMul q p = (true,true)',
-    steps: ['refine ⟨(true,false), (false,true), rfl, rfl, ?_, ?_⟩', 'rfl', 'rfl'],
-    options: {refine:['⟨(true,true), (true,true), ?_, ?_, ?_, ?_⟩']},
+    steps: ['use (true,false)', 'use (false,true)', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'rfl', 'rfl'],
+
     invalid: ['exact ⟨(true,true), (true,true), rfl, rfl, rfl, rfl⟩'],
   },
   {
@@ -35,8 +35,8 @@ const examples = algebraWorld({ ...square, lessons: [
     takeaway: ['D₄ 的反射会改变下一次旋转的方向。坐标集合相同，乘法仍然可能不同。',
       'In D₄ a reflection reverses the next rotation. The same set of coordinates can carry different group laws.'],
     binders:'', goal:'∃ p q : Dih 4, directClockMul p q = directClockMul q p ∧ dMul p q ≠ dMul q p',
-    steps:['refine ⟨dGen 4, dRef 4, ?_, ?_⟩','rfl','decide'],
-    options:{refine:['⟨dGen 4, dGen 4, ?_, ?_⟩']}, invalid:['refine ⟨dGen 4, dGen 4, rfl, ?_⟩\ndecide'],
+    steps:['use dGen 4', 'use dRef 4', 'constructor','rfl','decide'],
+     invalid:['use dGen 4\nuse dGen 4\nconstructor\nrfl\ndecide'],
   },
   {
     title:['让反射作用在旋转上', 'Let a reflection act on rotations'],
@@ -46,21 +46,21 @@ const examples = algebraWorld({ ...square, lessons: [
       'The two reflections cancel the flip flag. For the first coordinate, the first reflection changes j into −j.'],
     takeaway:['共轭给出了旋转子群上的取负作用。','Conjugation by the reflection acts by negation on the rotation subgroup.'],
     binders:'(n : Nat) [NeZero n] (j : Fin n)', goal:'dMul (dMul (dRef n) (dRot j)) (dRef n) = dRot (-j)',
-    steps:['apply Prod.ext','change 0 + -j + dSign true 0 = -j','rw [dSignZero, Fin.add_zero, Fin.zero_add]','rfl'],
+    steps:['apply Prod.ext','change 0 + -j + dSign true 0 = -j','rw [dSignZero]', 'rw [Fin.add_zero]', 'rw [Fin.zero_add]','rfl'],
     options:{rw:['dDoubleNeg','Fin.add_zero']}, invalid:['rfl'],
   },
   {
     title:['把取负装成自同构作用', 'Build the inversion action'],
-    intro:['未翻转时保持转角，翻转时取负。把 dSign 装成 C₂ 对 Cₙ 的作用。四个空位分别检查恒等动作、动作复合、保持零和保持加法。',
+    intro:['未翻转时保持转角，翻转时取负。把 dSign 装成 C₂ 对 Cₙ 的作用。选择作用公式后，分别核验恒等动作、动作复合、保持零和保持加法。',
       'Keep the angle for a clear flag and negate it for a set flag. Package dSign as an action of C₂ on Cₙ. Check the identity, composition, zero and addition laws.'],
     hint:['dSignCompose 写的是先做两次动作得到合成标志的结果。结构的 act_mul 字段将这个等式反向使用。',
       'dSignCompose rewrites two successive actions as a single combined flag. The act_mul field needs that equation in the opposite direction.'],
     takeaway:['同一个翻转做两次就是恒等。每个动作可逆，又保持加法，因此给出循环群的自同构。',
       'Two flips give the identity. Each action is invertible and preserves addition, so it is an automorphism of the cyclic group.'],
     binders:'(n : Nat) [NeZero n]',goal:'∃ A : ClockAction n, ∀ e i, A.act e i = dSign e i',
-    steps:['refine ⟨⟨dSign, ?_, ?_, ?_, ?_⟩, ?_⟩','intro a','rfl','intro e f i','exact (dSignCompose e f i).symm',
-      'exact dSignZero','exact dSignAdd','intro e i','rfl'],
-    options:{exact:['dSignCompose','dNegCancel']},invalid:['refine ⟨⟨dSign, ?_, ?_, ?_, ?_⟩, ?_⟩\nintro a\nrfl\nexact dSignCompose'],
+    steps:['apply clockActionFrom dSign','intro a','rfl','intro e f i','exact (dSignCompose e f i).symm',
+      'exact dSignZero','exact dSignAdd'],
+    options:{exact:['dSignCompose','dNegCancel']},invalid:['apply clockActionFrom dSign\nintro a\nrfl\nexact dSignCompose'],
   },
   {
     title:['读出扭曲乘积的坐标', 'Derive the twisted product coordinates'],
@@ -72,13 +72,13 @@ const examples = algebraWorld({ ...square, lessons: [
       'The product is (i + dSign e j, e xor f), which suggests a construction for arbitrary groups.'],
     binders:'(n : Nat) [NeZero n] (i j : Fin n) (e f : Bool)',
     goal:'∃ a b, a = i + dSign e j ∧ b = xor e f ∧ dMul (i,e) (j,f) = (a,b)',
-    steps:['refine ⟨i + dSign e j, xor e f, rfl, rfl, ?_⟩','rfl'],
-    options:{refine:['⟨i + j, xor e f, ?_, rfl, ?_⟩']},invalid:['exact ⟨i + j, xor e f, rfl, rfl, rfl⟩'],
+    steps:['use i + dSign e j', 'use xor e f', 'constructor', 'rfl', 'constructor', 'rfl','rfl'],
+    invalid:['exact ⟨i + j, xor e f, rfl, rfl, rfl⟩'],
   },
 ]});
 
 const general = '{N H : Type} [Group N] [Group H] (A : SdAction N H)';
-const construction = algebraWorld({ ...chapter, prelude:homPrelude, afterUses:sdTheory, lessons:[
+const construction = algebraWorld({ ...chapter, prelude:homPrelude, afterUses:sdActionRules, lessons:[
   {
     number:6, title:['用两条作用律证明结合律','Use both action laws for associativity'],
     intro:['(a,h) 乘 (b,k) 得到 (a · α(h)b,hk)。比较三个因子的两种括号，分别检查两个坐标。',
@@ -101,10 +101,10 @@ const construction = algebraWorld({ ...chapter, prelude:homPrelude, afterUses:sd
       'On the left the identity acts on p.1. On the right the element p.2 acts on the identity.'],
     takeaway:['两边的单位元仍组成 (1,1)。','The two identity elements still combine to form (1,1).'],
     binders:general,goal:'∃ e : N × H, ∀ p, sdMul A e p = p ∧ sdMul A p e = p',
-    steps:['refine ⟨(1,1), ?_⟩','intro p','constructor',
-      'exact Prod.ext ((one_mul _).trans (A.act_one p.1)) (one_mul p.2)',
-      'exact Prod.ext ((congrArg (fun n => p.1 * n) (A.map_one p.2)).trans (mul_one p.1)) (mul_one p.2)'],
-    options:{rw:['A.act_mul','A.map_mul']},invalid:['refine ⟨(1,1), ?_⟩\nintro p\nexact ⟨rfl,rfl⟩'],
+    steps:['use (1,1)','intro p','constructor',
+      'apply Prod.ext', 'change 1 * A.act 1 p.1 = p.1', 'rw [A.act_one, one_mul]', 'exact one_mul p.2',
+      'apply Prod.ext', 'change p.1 * A.act p.2 1 = p.1', 'rw [A.map_one, mul_one]', 'exact mul_one p.2'],
+    options:{rw:['A.act_mul','A.map_mul']},invalid:['use (1,1)\nintro p\nconstructor\nrfl'],
   },
   {
     number:8, title:['为什么逆元也要扭一下？','Why twist the inverse?'],
@@ -116,11 +116,11 @@ const construction = algebraWorld({ ...chapter, prelude:homPrelude, afterUses:sd
       'The inverse is (α(h⁻¹)(a⁻¹),h⁻¹). Associativity, identity and the two inverse laws form the group sdGroup A.'],
     binders:general+' (a : N) (h : H)',
     goal:'∃ b : N, sdMul A (a,h) (b,h⁻¹) = (1,1) ∧ sdMul A (b,h⁻¹) (a,h) = (1,1)',
-    steps:['refine ⟨A.act h⁻¹ a⁻¹, Prod.ext ?_ (mul_inv h), Prod.ext ?_ (inv_mul h)⟩',
-      'change a * A.act h (A.act h⁻¹ a⁻¹) = 1','rw [← A.act_mul, mul_inv, A.act_one, mul_inv]',
-      'change A.act h⁻¹ a⁻¹ * A.act h⁻¹ a = 1','rw [← A.map_mul, inv_mul, A.map_one]'],
-    options:{refine:['⟨a⁻¹, ?_, ?_⟩'],rw:['A.map_mul','A.act_mul']},
-    invalid:['refine ⟨a⁻¹, ?_, ?_⟩\nrfl'],
+    steps:['use A.act h⁻¹ a⁻¹', 'constructor', 'apply Prod.ext',
+      'change a * A.act h (A.act h⁻¹ a⁻¹) = 1','rw [← A.act_mul]', 'rw [mul_inv]', 'rw [A.act_one]', 'rw [mul_inv]','exact mul_inv h','apply Prod.ext',
+      'change A.act h⁻¹ a⁻¹ * A.act h⁻¹ a = 1','rw [← A.map_mul]', 'rw [inv_mul]', 'rw [A.map_one]','exact inv_mul h'],
+    options:{rw:['A.map_mul','A.act_mul']},
+    invalid:['use a⁻¹\nconstructor\nrfl'],
   },
   {
     number:9, title:['核落在哪一排？','Locate the kernel of the projection'],
@@ -131,9 +131,9 @@ const construction = algebraWorld({ ...chapter, prelude:homPrelude, afterUses:sd
     takeaway:['核正好是 N × {1}，即只在第一个因子上活动的元素。',
       'The kernel is exactly N × {1}, consisting of moves confined to the first factor.'],
     binders:general,goal:'(∀ p q : N × H, (sdMul A p q).2 = p.2 * q.2) ∧ ∀ p : N × H, p.2 = 1 ↔ ∃ a, p = (a,1)',
-    steps:['refine ⟨fun _ _ => rfl, ?_⟩','intro p','constructor','intro h',
-      'exact ⟨p.1, Prod.ext rfl h⟩','rintro ⟨a,rfl⟩','rfl'],
-    options:{refine:['⟨1, ?_⟩'],exact:['rfl']},invalid:['constructor\nintro p q\nrfl\nintro p\nconstructor\nintro h\nexact ⟨1,rfl⟩'],
+    steps:['constructor', 'intro p q', 'rfl','intro p','constructor','intro h',
+      'use p.1', 'exact Prod.ext rfl h','rintro ⟨a,rfl⟩','rfl'],
+    options:{exact:['rfl']},invalid:['constructor\nintro p q\nrfl\nintro p\nconstructor\nintro h\nexact ⟨1,rfl⟩'],
   },
   {
     number:10, title:['为投影选一个同态截面','Choose a homomorphic section'],
@@ -144,9 +144,9 @@ const construction = algebraWorld({ ...chapter, prelude:homPrelude, afterUses:sd
     takeaway:['h ↦ (1,h) 是截面。每个 (a,h) 分解为 (a,1)(1,h)；平凡作用时 sdMul 就是逐坐标乘法。',
       'The map h ↦ (1,h) is a section. Each (a,h) factors as (a,1)(1,h), and a trivial action gives componentwise multiplication.'],
     binders:general,goal:'∃ t : H → N × H, (∀ h, (t h).2 = h) ∧ (∀ h k, sdMul A (t h) (t k) = t (h * k)) ∧ ∀ p q : N × H, sdMul (sdTrivial N H) p q = (p.1*q.1, p.2*q.2)',
-    steps:['refine ⟨fun h => (1,h), fun _ => rfl, ?_, fun _ _ => rfl⟩','intro h k',
-      'refine Prod.ext ?_ rfl','change 1 * A.act h 1 = 1','rw [A.map_one, one_mul]'],
-    options:{refine:['⟨fun _ => (1,1), ?_, ?_⟩']},invalid:['refine ⟨fun _ => (1,1), ?_, ?_⟩\nintro h\nrfl'],
+    steps:['use fun h => (1,h)', 'constructor', 'intro h', 'rfl', 'constructor','intro h k',
+      'apply Prod.ext','change 1 * A.act h 1 = 1','rw [A.map_one, one_mul]','rfl','intro a b','rfl'],
+    invalid:['use fun _ => (1,1)\nconstructor\nintro h\nrfl'],
   },
 ]});
 
@@ -156,7 +156,7 @@ const internal = algebraWorld({...chapter, prelude:homPrelude, uses:homResults,
 });
 
 const lastStart=11+internal.length;
-const applications = algebraWorld({...square, lessons:[
+const applications = algebraWorld({...square, afterUses:sdTheory + '\n\n' + sdDihedralTheory, lessons:[
   {
     number:lastStart, title:['确定两个内部因子','Identify the two internal factors'],
     intro:['在 W4 的正规形中，旋转是 (i,false)，反射子群的元素是 (0,e)。证明二者的乘积覆盖全群，并验证交集只有单位元。',
@@ -166,9 +166,9 @@ const applications = algebraWorld({...square, lessons:[
     takeaway:['旋转构成正规因子，指定的一条反射轴提供补子群。两者的正规形分解是唯一的。',
       'The rotations give the normal factor and one reflection supplies a complement. Their normal-form decomposition is unique.'],
     binders:'(n : Nat) [NeZero n]',goal:'(∀ g : Dih n, ∃ i e, dMul (dRot i) (0,e) = g) ∧ ∀ (i : Fin n) (e : Bool), dRot i = (0,e) → i = 0 ∧ e = false',
-    steps:['constructor','intro g','refine ⟨g.1, g.2, ?_⟩','apply Prod.ext','change g.1 + 0 = g.1','exact Fin.add_zero _','exact Bool.false_xor _',
-      'intro i e eqn','exact ⟨congrArg Prod.fst eqn, (congrArg Prod.snd eqn).symm⟩'],
-    options:{refine:['⟨0, false, ?_⟩'],exact:['eqn']},invalid:['constructor\nintro g\nexact ⟨0, false, rfl⟩'],
+    steps:['constructor','intro g','use g.1', 'use g.2','apply Prod.ext','change g.1 + 0 = g.1','exact Fin.add_zero _','exact Bool.false_xor _',
+      'intro i e eqn','constructor', 'exact congrArg Prod.fst eqn', 'exact (congrArg Prod.snd eqn).symm'],
+    options:{exact:['eqn']},invalid:['constructor\nintro g\nexact ⟨0, false, rfl⟩'],
   },
   {
     number:lastStart+1, title:['用半直积重建二面体群','Reconstruct the dihedral group'],
@@ -179,8 +179,8 @@ const applications = algebraWorld({...square, lessons:[
     takeaway:['得到 Dₙ ≅ Cₙ ⋊ C₂，其中非平凡翻转以取负作用。几何正多边形取 n ≥ 3。',
       'This gives Dₙ ≅ Cₙ ⋊ C₂, with the flip acting by inversion. The regular polygon interpretation uses n ≥ 3.'],
     binders:'(n : Nat) [NeZero n]',goal:'∃ F : (Fin n × Bool) → Dih n, ∃ R : Dih n → (Fin n × Bool), (∀ p, R (F p) = p) ∧ (∀ g, F (R g) = g) ∧ (∀ i e, F (i,e) = (i,e)) ∧ ∀ p q, F (sdClockMul p q) = dMul (F p) (F q)',
-    steps:['refine ⟨fun p => p, fun g => g, ?_, ?_, ?_, ?_⟩','intro p','rfl','intro g','rfl','intro i e','rfl','intro p q','rfl'],
-    options:{refine:['⟨fun _ => (0,false), fun g => g, ?_, ?_, ?_, ?_⟩']},invalid:['refine ⟨fun _ => (0,false), fun g => g, ?_, ?_, ?_, ?_⟩\nintro p\nrfl'],
+    steps:['use id', 'use id', 'constructor','intro p','rfl','constructor','intro g','rfl','constructor','intro i e','rfl','intro p q','rfl'],
+    invalid:['use fun _ => (0,false)\nuse id\nconstructor\nintro p\nrfl'],
   },
   {
     number:lastStart+2, title:['四阶循环群的扩张能分裂吗？','Does the four-cycle split?'],
@@ -190,10 +190,11 @@ const applications = algebraWorld({...square, lessons:[
       'Apply the product law for t to true twice. Use t false = 0, then check the doubles of the odd residues among the four classes.'],
     takeaway:['满同态未必有同态截面。C₄ 中两个奇数提升都有阶 4，不能提升 C₂ 的二阶生成元。',
       'A surjective homomorphism can lack a homomorphic section. Both odd lifts have order four, so neither can serve as the lift of the generator of C₂.'],
+    prelude:'theorem oddLiftDoesNotSquareToZero : ∀ x : Fin 4, clockParity x = true → x + x ≠ 0 := by decide',
     binders:'',goal:'¬ ∃ t : Bool → Fin 4, t false = 0 ∧ (∀ e f, t (xor e f) = t e + t f) ∧ ∀ e, clockParity (t e) = e',
     steps:['rintro ⟨t, unit, mul, sectionEq⟩','have twice : t false = t true + t true := mul true true',
-      'have odd := sectionEq true','have noLift : ∀ x : Fin 4, clockParity x = true → x + x ≠ 0 := by decide',
-      'exact noLift (t true) odd (twice.symm.trans unit)'],
+      'have odd := sectionEq true','have nonzero := oddLiftDoesNotSquareToZero (t true) odd',
+      'exact nonzero (twice.symm.trans unit)'],
     options:{have:['twice := mul false false','odd := sectionEq false']},invalid:['intro existsSection\nobtain ⟨t, unit, mul, sectionEq⟩ := existsSection\nexact Bool.false_ne_true (sectionEq true)'],
   },
   {
@@ -212,14 +213,14 @@ const applications = algebraWorld({...square, lessons:[
     number:lastStart+4, title:['两个对合能生成无限群吗？','Can two involutions generate an infinite group?'],
     intro:['镜面 s=(0,true) 把 x 送到 −x，另一面镜子 t=(1,true) 把 x 送到 1−x。算出 ts 的运动，再排除它的任意正次幂回到单位元。',
       'The mirror s=(0,true) sends x to −x. The mirror t=(1,true) sends x to 1−x. Compute ts, then rule out a return to the identity after any positive number of repetitions.'],
-    hint:['两面镜子各自做两次都会还原。它们相乘却得到向右平移一步，取第一坐标后用整数算术排除 k+1=0。',
-      'Both mirrors square to the identity. Their product translates one step right. Compare the first coordinates to rule out k+1=0.'],
+    hint:['两面镜子各自做两次都会还原。它们相乘却得到向右平移一步，取第一坐标后用后继数非零这一性质排除 k+1=0。',
+      'Both mirrors square to the identity. Their product translates one step right. Compare the first coordinates and use the fact that a successor is nonzero.'],
     takeaway:['两个阶为 2 的生成元可以生成无限群。ts 的所有自然数次幂都是不同的平移。',
       'Two generators of order two can generate an infinite group. All natural powers of ts are distinct translations.'],
     binders:'',goal:'let s : Int × Bool := (0,true); let t : Int × Bool := (1,true); lineMul s s = (0,false) ∧ lineMul t t = (0,false) ∧ ∀ k : Nat, LinePow (lineMul t s) (k+1) ≠ (0,false)',
-    steps:['refine ⟨rfl, rfl, ?_⟩','intro k returns','change LinePow (1,false) (k+1) = (0,false) at returns',
-      'rw [lineTranslationPower] at returns','have eqn := congrArg Prod.fst returns','change (↑(k+1) : Int) = 0 at eqn','omega'],
-    options:{have:['eqn := congrArg Prod.snd returns']},invalid:['refine ⟨rfl, rfl, ?_⟩\nintro k\nexact Bool.false_ne_true'],
+    steps:['constructor', 'rfl', 'constructor', 'rfl','intro k returns','change LinePow (1,false) (k+1) = (0,false) at returns',
+      'rw [lineTranslationPower] at returns','have eqn := congrArg Prod.fst returns','change (↑(k+1) : Int) = 0 at eqn','have zero := Int.natCast_eq_zero.mp eqn', 'exact Nat.succ_ne_zero k zero'],
+    options:{have:['eqn := congrArg Prod.snd returns']},invalid:['constructor\nrfl\nconstructor\nrfl\nintro k returns\nexact returns'],
   },
 ]});
 

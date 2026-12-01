@@ -1,3 +1,4 @@
+import {withWitnessSyntax} from './student-tools.js';
 import {squareSylowLevels,squareVertexLevels} from './square-stabilizers.js';
 import {cayleyLevels,burnsideLevels} from './burnside.js';
 import {assembleCourse} from './catalog.js';
@@ -40,10 +41,10 @@ function pick(levels,...numbers) {
 import {homPrelude} from './theory.js';
 import {sixSymmetries} from './actions.js';
 const earlyImage=pick(isomorphismLevels,1,2).map(l=>{
-  const prelude=homPrelude+'\n\n'+imageDefinitions;
+  const prelude=withWitnessSyntax(homPrelude+'\n\n'+imageDefinitions);
   return {...l,prelude,packPrelude:prelude,librarySource:prelude,priorTheorems:[]};
 });
-const triangleConjugation=sixSymmetries+'\n\n'+conjElementDefinition;
+const triangleConjugation=withWitnessSyntax(sixSymmetries+'\n\n'+conjElementDefinition);
 const triangleStart={...conjugationLevels[0],prelude:triangleConjugation,packPrelude:triangleConjugation,librarySource:triangleConjugation,priorTheorems:[]};
 const arithmetic=countingLevels.find(l=>l.provedTheorem?.name==='unique_of_small_cofactor').provedTheorem;
 const normality=pick(conjugationLevels,2,3,4,5,6,7).map(l=>{

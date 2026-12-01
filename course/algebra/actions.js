@@ -15,8 +15,9 @@ const actions = algebraWorld({
         'Which element acts as the identity at every point?'],
       takeaway: ['单位元给出了轨道关系的自反性。', 'The identity witnesses reflexivity of the orbit relation.'],
       binders: actionContext + ' (x : X)', goal: 'InOrbit A x x',
-      steps: ['refine ⟨1, ?_⟩', 'exact A.one_act x'],
+      steps: ['use 1', 'exact A.one_act x'],
       options: { exact: ['rfl', 'A.one_act x'] },
+      invalid: ['use 1\nexact rfl'],
     },
     {
       title: ['把两次移动合起来', 'Compose two moves'],
@@ -27,8 +28,9 @@ const actions = algebraWorld({
       takeaway: ['群的乘法把两次移动接起来，因此轨道关系具有传递性。', 'Group multiplication makes reachability transitive.'],
       binders: actionContext + ' (x y z : X) (hxy : InOrbit A x y) (hyz : InOrbit A y z)',
       goal: 'InOrbit A x z',
-      steps: ['obtain ⟨g, hg⟩ := hxy', 'obtain ⟨k, hk⟩ := hyz', 'refine ⟨k * g, ?_⟩', 'rw [A.mul_act]', 'rw [hg]', 'exact hk'],
-      options: { refine: ['⟨g * k, ?_⟩'], rw: ['A.one_act', 'hk'] },
+      steps: ['obtain ⟨g, hg⟩ := hxy', 'obtain ⟨k, hk⟩ := hyz', 'use k * g', 'rw [A.mul_act]', 'rw [hg]', 'exact hk'],
+      options: { use: ['g * k'], rw: ['A.one_act', 'hk'] },
+      invalid: ['obtain ⟨g, hg⟩ := hxy\nobtain ⟨k, hk⟩ := hyz\nuse g * k\nrw [A.mul_act, hg]'],
     },
     {
       title: ['沿轨道返回', 'Reverse a move'],
@@ -39,8 +41,9 @@ const actions = algebraWorld({
       takeaway: ['逆元给出了轨道关系的对称性。结合前两关，每个点恰好属于一个轨道。',
         'Inverses make reachability symmetric. Together with reflexivity and transitivity, this partitions the points into orbits.'],
       binders: actionContext + ' (g : G) (x y : X) (hg : A.act g x = y)', goal: 'InOrbit A y x',
-      steps: ['refine ⟨g⁻¹, ?_⟩', 'rw [← hg]', 'rw [← A.mul_act]', 'rw [inv_mul]', 'exact A.one_act x'],
-      options: { refine: ['⟨g, ?_⟩', '⟨1, ?_⟩'], rw: ['hg', 'mul_inv'] },
+      steps: ['use g⁻¹', 'rw [← hg]', 'rw [← A.mul_act]', 'rw [inv_mul]', 'exact A.one_act x'],
+      options: { use: ['g', '1'], rw: ['hg', 'mul_inv'] },
+      invalid: ['use g\nrw [← hg, ← A.mul_act, inv_mul]'],
     },
     {
       title: ['固定一点的元素相乘', 'Multiply two stabilizing elements'],
@@ -54,6 +57,7 @@ const actions = algebraWorld({
       goal: 'Fixes A x (g * h)',
       steps: ['change A.act (g * h) x = x', 'rw [A.mul_act]', 'rw [hh]', 'exact hg'],
       options: { rw: ['A.one_act', 'hg'] },
+      invalid: ['change A.act (g * h) x = x\nrw [A.mul_act, hg]'],
     },
     {
       name: 'same_destination_fixes',
@@ -68,6 +72,7 @@ const actions = algebraWorld({
       goal: 'Fixes A x (h⁻¹ * g)',
       steps: ['change A.act (h⁻¹ * g) x = x', 'rw [A.mul_act]', 'rw [same]', 'rw [← A.mul_act]', 'rw [inv_mul]', 'exact A.one_act x'],
       options: { rw: ['mul_inv', 'A.one_act'] },
+      invalid: ['change A.act (h⁻¹ * g) x = x\nrw [A.one_act]'],
     },
     {
       title: ['共轭作用下的固定点', 'Fixed points of conjugation'],
@@ -80,6 +85,7 @@ const actions = algebraWorld({
       goal: '(g * z) * g⁻¹ = z',
       steps: ['rw [central g]', 'rw [mul_assoc]', 'rw [mul_inv]', 'exact mul_one z'],
       options: { rw: ['← mul_assoc', 'inv_mul', 'central z'] },
+      invalid: ['rw [mul_inv]'],
     },
     {
       name: 'destination_iff_stabilizer',
@@ -97,6 +103,7 @@ const actions = algebraWorld({
         'rw [← A.mul_act] at undo', 'rw [← mul_assoc] at undo', 'rw [mul_inv] at undo',
         'rw [one_mul] at undo', 'exact undo'],
       options: { exact: ['fixed'], have: ['undo := congrArg (A.act g) fixed'] },
+      invalid: ['constructor\nintro same\nexact A.one_act x'],
     },
   ],
 });
@@ -217,6 +224,26 @@ theorem every_mask_once : (selections allSym).map membershipMask = List.range 64
 def subgroupCount (k : Nat) : Nat :=
   ((selections allSym).filter (fun H => H.length == k && !H.isEmpty && divisionClosed H)).length`;
 
+// Finite arithmetic supplied to the group-theory problems. Learners decide
+// which divisor list to use and which alternatives violate the Sylow congruence.
+export const orderFifteenFacts = `theorem threePositive : 0 < (3 : Nat) := by decide
+theorem threeBelowFive : (3 : Nat) < 5 := by decide`;
+
+const divisorFacts = orderFifteenFacts + `
+
+theorem divisorsFour {n : Nat} (hd : n ∣ 4) : n=1 ∨ n=2 ∨ n=4 := by
+  have bound := Nat.le_of_dvd (Nat.zero_lt_succ 3) hd
+  have table : ∀ k : Fin 5, k.val ∣ 4 → k.val=1 ∨ k.val=2 ∨ k.val=4 := by decide
+  exact table ⟨n, Nat.lt_succ_of_le bound⟩ hd
+
+theorem divisorsFive {n : Nat} (hd : n ∣ 5) : n=1 ∨ n=5 := by
+  have bound := Nat.le_of_dvd (Nat.zero_lt_succ 4) hd
+  have table : ∀ k : Fin 6, k.val ∣ 5 → k.val=1 ∨ k.val=5 := by decide
+  exact table ⟨n, Nat.lt_succ_of_le bound⟩ hd
+
+theorem twoRemainder : (2 : Nat) % 3 ≠ 1 := by decide
+theorem fiveRemainder : (5 : Nat) % 3 ≠ 1 := by decide`;
+
 const counting = algebraWorld({
   id: 'algebra-counting',
   title: ['有限群的计数', 'Counting in finite groups'],
@@ -230,8 +257,8 @@ const counting = algebraWorld({
       takeaway: ['两个底角属于同一轨道，顶点单独构成另一个轨道。',
         'The base vertices belong to one orbit, and the tip forms the other.'],
       prelude: trianglePrelude, binders: '', goal: 'InOrbit triangle Vertex.left Vertex.right',
-      steps: ['refine ⟨Motion.flip, ?_⟩', 'rfl'],
-      options: { refine: ['⟨Motion.stay, ?_⟩'] }, invalid: ['refine ⟨Motion.stay, ?_⟩\nrfl'],
+      steps: ['use Motion.flip', 'rfl'],
+      options: { use: ['Motion.stay'] }, invalid: ['use Motion.stay\nrfl'],
     },
     {
       title: ['逐点验证轨道–稳定子公式', 'Count an orbit and its stabilizer'],
@@ -243,19 +270,21 @@ const counting = algebraWorld({
         'A larger orbit leaves fewer motions per destination. This verifies the orbit–stabilizer formula for the entire triangle action.'],
       prelude: trianglePrelude, binders: '(x : Vertex)',
       goal: '(orbitOf x).length * (stabilizerOf x).length = motions.length',
-      steps: ['cases x', 'decide', 'decide', 'decide'], options: { cases: ['motions'] },
+      steps: ['cases x', 'rfl', 'rfl', 'rfl'], options: { cases: ['motions'] },
+      invalid: ['rfl'],
     },
     {
       title: ['从二元轨道数出固定点的奇偶性', 'Count fixed points modulo two'],
       intro: ['一个对合的轨道大小是 1 或 2。fixed 数单点轨道，pairs 数二元轨道。用这组轨道分解说明总点数和固定点数同奇偶。',
         'The orbits of an involution have size one or two. Here fixed counts singleton orbits and pairs counts two-point orbits. Use the orbit decomposition to compare parities.'],
-      hint: ['先将 total 换成两个轨道贡献之和。每一对的贡献在模 2 后消失，omega 可以验证余下的整数运算。',
-        'Replace total by the two contributions. Each pair disappears modulo two. The omega tactic can check the remaining arithmetic.'],
+      hint: ['先将 total 换成两个轨道贡献之和。选择加上模数的倍数不改变余数这条规则。',
+        'Replace total by the two contributions. Apply the remainder rule for adding a multiple of the modulus.'],
       takeaway: ['在奇数个点上，对合一定有固定点。双点轨道无法单独凑出奇数。',
         'An involution of an odd number of points has a fixed point. Two-point orbits alone cannot account for an odd total.'],
       binders: '(total fixed pairs : Nat) (orbits : total = fixed + 2 * pairs)',
       goal: 'total % 2 = fixed % 2',
-      steps: ['rw [orbits]', 'omega'], options: { rw: ['← orbits'] },
+      steps: ['rw [orbits]', 'exact Nat.add_mul_mod_self_left fixed 2 pairs'], options: { rw: ['← orbits'] },
+      invalid: ['exact congrArg (fun k : Nat => k % 2) orbits'],
     },
     {
       title: ['在六阶群中寻找二阶和三阶元素', 'Find elements of orders two and three'],
@@ -267,9 +296,10 @@ const counting = algebraWorld({
         'You produced a witness for each prime dividing six. A nonidentity element whose p-th power is the identity has order p when p is prime.'],
       prelude: sixSymmetries, binders: '',
       goal: '(∃ t : TriangleSym, t ≠ 1 ∧ t * t = 1) ∧ (∃ r : TriangleSym, r ≠ 1 ∧ (r * r) * r = 1)',
-      steps: ['constructor', 'refine ⟨reflection, ?_, ?_⟩', 'decide', 'rfl', 'refine ⟨rotation, ?_, ?_⟩', 'decide', 'rfl'],
-      options: { refine: ['⟨(1 : TriangleSym), ?_, ?_⟩'] },
-      invalid: ['constructor\nrefine ⟨rotation, ?_, ?_⟩\ndecide\nrfl'],
+      steps: ['constructor', 'use reflection', 'constructor', 'decide', 'rfl', 'use rotation', 'constructor',
+        'decide', 'rfl'],
+      options: { use: ['(1 : TriangleSym)'] },
+      invalid: ['constructor\nuse rotation\nconstructor\ndecide\nrfl'],
     },
     {
       title: ['用共轭类分解六阶群', 'Decompose a group of six into conjugacy classes'],
@@ -281,9 +311,10 @@ const counting = algebraWorld({
         'The class equation is 6 = 1 + 2 + 3. The nonidentity rotations form one class, the reflections form another, and the identity is the only central element.'],
       prelude: sixSymmetries, binders: '',
       goal: '∃ r s : TriangleSym, (classOf 1).length = 1 ∧ (classOf r).length = 2 ∧ (classOf s).length = 3 ∧ coverClasses r s = true',
-      steps: ['refine ⟨rotation, ?_⟩', 'refine ⟨reflection, ?_⟩', 'refine ⟨?_, ?_, ?_, ?_⟩', 'decide', 'decide', 'decide', 'decide'],
-      options: { refine: ['⟨(1 : TriangleSym), ?_⟩'] },
-      invalid: ['refine ⟨reflection, rotation, ?_, ?_, ?_, ?_⟩\ndecide\ndecide'],
+      steps: ['use rotation', 'use reflection', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'rfl',
+        'rfl'],
+      options: { use: ['(1 : TriangleSym)'] },
+      invalid: ['use reflection\nuse rotation\nconstructor\nrfl\nconstructor\nrfl'],
     },
     {
       number: 9,
@@ -296,9 +327,10 @@ const counting = algebraWorld({
         'These three rotations form a cyclic subgroup. Since 3 is the largest power of 3 dividing 6, it is a Sylow 3-subgroup.'],
       prelude: subgroupChecks, binders: '',
       goal: '∃ a b : TriangleSym, let H := [(1 : TriangleSym), a, b]; H.Nodup ∧ H.length = 3 ∧ H ≠ [] ∧ divisionClosed H = true',
-      steps: ['refine ⟨rotation, ?_⟩', 'refine ⟨rotation * rotation, ?_⟩', 'refine ⟨?_, rfl, ?_, ?_⟩', 'decide', 'decide', 'decide'],
-      options: { refine: ['⟨reflection, ?_⟩', '⟨rotation * reflection, ?_⟩'] },
-      invalid: ['refine ⟨rotation, reflection, ?_, rfl, ?_, ?_⟩\ndecide\ndecide\ndecide'],
+      steps: ['use rotation', 'use rotation * rotation', 'constructor', 'decide', 'constructor', 'rfl',
+        'constructor', 'decide', 'rfl'],
+      options: { use: ['reflection', 'rotation * reflection'] },
+      invalid: ['use rotation\nuse reflection\nconstructor\ndecide\nconstructor\nrfl\nconstructor\ndecide\nrfl'],
     },
     {
       number: 10,
@@ -311,9 +343,10 @@ const counting = algebraWorld({
         'The triangle group of order six has three Sylow 2-subgroups and one Sylow 3-subgroup. Two generators of the same subgroup contribute once to the count.'],
       prelude: subgroupEnumeration, binders: '',
       goal: '∃ n₂ n₃ : Nat, subgroupCount 2 = n₂ ∧ subgroupCount 3 = n₃ ∧ (n₂ ∣ 3 ∧ n₂ % 2 = 1) ∧ (n₃ ∣ 2 ∧ n₃ % 3 = 1)',
-      steps: ['refine ⟨3, ?_⟩', 'refine ⟨1, ?_⟩', 'refine ⟨?_, ?_, ?_, ?_⟩', 'decide', 'decide', 'decide', 'decide'],
-      options: { refine: ['⟨2, ?_⟩', '⟨4, ?_⟩'] },
-      invalid: ['refine ⟨3, 2, ?_, ?_, ?_, ?_⟩\ndecide\ndecide'],
+      steps: ['use 3', 'use 1', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'constructor',
+        'exact Nat.dvd_refl 3', 'rfl', 'constructor', 'exact Nat.one_dvd 2', 'rfl'],
+      options: { use: ['2', '4'] },
+      invalid: ['use 3\nuse 2\nconstructor\nrfl\nconstructor\nrfl'],
     },
     {
       number: 6,
@@ -329,36 +362,39 @@ const counting = algebraWorld({
       goal: 'n = 1',
       steps: ['have bound := Nat.le_of_dvd hm hd', 'have small := Nat.lt_of_le_of_lt bound hmp', 'exact (Nat.mod_eq_of_lt small).symm.trans hc'],
       options: { exact: ['hc', 'Nat.mod_eq_of_lt small'] },
+      invalid: ['exact hc'],
     },
     {
-      number: 7,
+      number: 7, prelude: divisorFacts,
       title: ['十二阶群可能有几个 Sylow 3 子群？', 'Count the possibilities at order twelve'],
-      intro: ['12 = 3 · 4。让 n 表示 Sylow 3 子群的个数。从整除条件得到上界，再用同余条件找出所有候选值。',
-        'Write 12 = 3 · 4 and let n count Sylow 3-subgroups. Get a bound from divisibility, then use the congruence to find every candidate.'],
-      hint: ['n ≤ 4，而 n 模 3 必须余 1。让 omega 在这个小区间中核对余数。',
-        'The divisor bound gives n ≤ 4. Use omega to check which values in this interval have remainder 1 modulo 3.'],
+      intro: ['12 = 3 · 4。让 n 表示 Sylow 3 子群的个数。列出 4 的所有正约数，再用同余条件逐个筛选。',
+        'Write 12 = 3 · 4 and let n count Sylow 3-subgroups. List the positive divisors of four and filter them using the congruence.'],
+      hint: ['divisorsFour 给出三个候选 1、2、4。比较每个候选除以 3 的余数，用 twoRemainder 排除其中一个。',
+        'The rule divisorsFour gives candidates 1, 2 and 4. Compare their remainders modulo three and use twoRemainder to discard one.'],
       takeaway: ['1 和 4 均通过这两个数值条件。仅凭这两个条件无法判断某个具体十二阶群取哪一个值。',
         'Both 1 and 4 meet the two numerical conditions. These constraints alone leave both possibilities open.'],
       binders: '(n : Nat) (hd : n ∣ 4) (hc : n % 3 = 1)', goal: 'n = 1 ∨ n = 4',
-      steps: ['have bound := Nat.le_of_dvd (by decide : 0 < 4) hd', 'omega'],
+      steps: ['rcases divisorsFour hd with one | two | four', 'left', 'exact one', 'rw [two] at hc',
+        'exact False.elim (twoRemainder hc)', 'right', 'exact four'],
       options: { exact: ['Or.inl rfl', 'Or.inr rfl'] },
+      invalid: ['rcases divisorsFour hd with one | two | four\nleft\nexact one\nright\nexact two'],
     },
     {
-      number: 8,
+      number: 8, prelude: divisorFacts,
       title: ['十五阶群的两类 Sylow 子群', 'Both Sylow counts at order fifteen'],
       intro: ['15 = 3 · 5。分别求出 Sylow 3 子群和 Sylow 5 子群的个数。对 5 可沿用余因子判据，对 3 还要排除一个数值。',
         'At order 15, determine the numbers of Sylow 3- and 5-subgroups. Reuse the cofactor criterion for 5. For 3, eliminate one candidate by divisibility.'],
-      hint: ['n₃ ≤ 5 且模 3 余 1，因此候选为 1 和 4。机器可以核对 4 不整除 5。证明另一半时，把 n₅、3、5 代入上一条唯一性判据。',
-        'The candidates for n₃ below 6 with remainder 1 modulo 3 are 1 and 4. Check that 4 does not divide 5. For n₅ apply the earlier criterion with cofactor 3 and prime 5.'],
+      hint: ['n₃ 整除 5，只可能为 1 或 5。比较余数可排除 5。证明另一半时，把 n₅、3、5 代入上一条唯一性判据。',
+        'Since n₃ divides 5, its only candidates are 1 and 5. Eliminate 5 using the remainder condition. For n₅ apply the earlier criterion with cofactor 3 and prime 5.'],
       takeaway: ['两个 Sylow 子群都唯一。由于共轭仍是同阶 Sylow 子群，唯一性还说明这两个子群都正规。',
         'Both Sylow subgroups are unique. Conjugation preserves Sylow subgroups for each prime, so both unique subgroups are normal.'],
       binders: '(n₃ n₅ : Nat) (d₃ : n₃ ∣ 5) (c₃ : n₃ % 3 = 1) (d₅ : n₅ ∣ 3) (c₅ : n₅ % 5 = 1)',
       goal: 'n₃ = 1 ∧ n₅ = 1',
-      steps: ['constructor', 'have bound := Nat.le_of_dvd (by decide : 0 < 5) d₃',
-        'have choices : n₃ = 1 ∨ n₃ = 4 := by omega', 'rcases choices with one | four',
-        'exact one', 'subst n₃', 'exact False.elim ((by decide : ¬ 4 ∣ 5) d₃)',
-        'exact unique_of_small_cofactor n₅ 3 5 (by decide) (by decide) d₅ c₅'],
-      options: { exact: ['c₃', 'c₅'], subst: ['n₅'] },
+      steps: ['constructor', 'rcases divisorsFive d₃ with one | five', 'exact one', 'rw [five] at c₃',
+        'exact False.elim (fiveRemainder c₃)',
+        'exact unique_of_small_cofactor n₅ 3 5 threePositive threeBelowFive d₅ c₅'],
+      options: { exact: ['c₃', 'c₅'] },
+      invalid: ['constructor\nrcases divisorsFive d₃ with one | five\nexact one\nexact five'],
     },
   ],
 });

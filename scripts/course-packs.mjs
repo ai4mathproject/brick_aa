@@ -38,6 +38,27 @@ export async function buildCoursePacks(levels, engine, cacheRoot, out) {
     await mkdir(cache,{recursive:true}); await mkdir(out,{recursive:true});
     await cp(join(engine,'assets/lean.js'),join(scratch,'lean.cjs'));
     await writeFile(join(scratch,'lean.wasm'),wasm);
+    // Reuse the pinned engine's tracing macro and check the student's parsed
+    // tactics before it adds its own observational steps.
+    const upstreamTrace=await readFile(join(engine,'runtime/lean/BrickGoalTrace.lean'),'utf8');
+    const policy=await readFile(new URL('../course/lean/TeachingPolicy.lean',import.meta.url),'utf8');
+    const traceSource=upstreamTrace+'\n'+policy;
+    const traceName='BrickGoalTrace';
+    await writeFile(join(scratch,traceName+'.lean'),traceSource);
+    await run(process.execPath,[compiler,'--compile',scratch,traceName],{maxBuffer:4*1024*1024}).catch(error=>{
+      throw Error('Failed to build the course tactic policy\n'+error.stdout+'\n'+error.stderr);
+    });
+    const traceParts=[],traceEntries=[];let traceOffset=0;
+    for(const suffix of ['.olean','.ir','.ir.sig']) {
+      const path=traceName+suffix, bytes=await readFile(join(scratch,path));
+      traceEntries.push({path,offset:traceOffset,bytes:bytes.length});traceParts.push(bytes);traceOffset+=bytes.length;
+    }
+    const siteRuntime=join(out,'../runtime');
+    await mkdir(join(siteRuntime,'lean'),{recursive:true});
+    await writeFile(join(siteRuntime,'lean',traceName+'.lean'),traceSource);
+    await writeFile(join(siteRuntime,'trace-module.mjs'),'export const tracePack = '+JSON.stringify({
+      entries:traceEntries,gzip:gzipSync(Buffer.concat(traceParts),{level:9}).toString('base64')
+    })+';\n');
     async function compile([prefix,levelIds]) {
       const prefixHash=digest(prefix), name='BrickPrefix'+prefixHash.slice(0,16);
       const file=name+'.pack.gz', infoFile=join(cache,name+'.json');

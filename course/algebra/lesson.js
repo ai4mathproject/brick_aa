@@ -1,10 +1,11 @@
+import {withWitnessSyntax} from './student-tools.js';
 import { theoremBinders } from '../../ui/theorem-binders.js';
 
 const labels = {
   apply: '应用定理', cases: '分情况', constructor: '构造目标', decide: '用判定算法',
   left: '选择左侧', right: '选择右侧', exact: '提交证据', have: '建立中间结论', intro: '引入假设', obtain: '提取见证',
-  refine: '搭建证明项', rfl: '自反', rw: '改写', simp: '化简', symm: '对称',
-  change: '展开目标', show: '展开目标', funext: '逐点证明', omega: '整数推理',
+  rfl: '自反', rw: '改写', simp: '化简', symm: '对称',
+  change: '展开目标', show: '展开目标', funext: '逐点证明',
   let:'定义局部对象', simpa:'化简并提交', rename_i:'给分支命名', by_cases:'按条件分类',
   induction:'数学归纳', unfold:'展开定义', contradiction:'排除矛盾',
   rintro:'引入并拆开', rcases: '拆开条件', use: '给出见证', subst: '代入等式',
@@ -12,7 +13,10 @@ const labels = {
 
 function palette(steps, options = {}) {
   const commands = new Set(steps);
+  const taught = new Set(steps.map(step => step.split(' ')[0]));
+  if (taught.has('omega') || taught.has('refine')) throw Error('Use an explicit mathematical proof step.');
   for (const [op, args] of Object.entries(options)) {
+    if (!taught.has(op)) continue;
     for (const arg of args) {
       commands.add(op === 'rw' ? 'rw [' + arg + ']' : [op, arg].filter(Boolean).join(' '));
     }
@@ -26,7 +30,8 @@ function palette(steps, options = {}) {
       id: 'algebra-' + op + (argument ? '-arg' : ''), label: labels[op] ?? op, code,
       ...(argument ? {args: []} : {}),
     });
-    if (argument) blocks.get(code).args.push(argument);
+    if (op === 'use') blocks.get(code).inputKind = 'witness';
+    else if (argument) blocks.get(code).args.push(argument);
   }
   return [...blocks.values()];
 }
@@ -72,11 +77,15 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
       source: 'theorem ' + declaration + ' := by\n' + lesson.steps.map(s => '  ' + s).join('\n'),
     };
     const levelPrelude = [imported, ...chapterFacts.map(fact => fact.source), lesson.prelude].filter(Boolean).join('\n\n');
+    const prefix = lesson.prelude || lesson.packFull ? levelPrelude : imported;
     const level = {
       id: levelId, gameId: 'algebra', gameTitle: courseTitle[0], world: title[0],
       courseText, ...courseText.zh, courseLocale: 'zh', context: theoremBinders(theoremHeader),
       statement: lesson.goal, theoremHeader, blocks: palette(lesson.steps, lesson.options),
-      prelude:levelPrelude, packPrelude: lesson.prelude || lesson.packFull ? levelPrelude : imported,
+      proofPolicy: {tactics:[...new Set(lesson.steps.map(step => step.split(' ')[0]))],
+        startWithWitness: lesson.steps[0].startsWith('use ')},
+
+      prelude:withWitnessSyntax(levelPrelude), packPrelude: prefix ? withWitnessSyntax(prefix) : '',
       fixtures: {valid: [body], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
       priorTheorems: [...uses, ...chapterFacts], librarySource, provedTheorem,
     };

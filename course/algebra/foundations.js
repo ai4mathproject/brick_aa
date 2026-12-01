@@ -1,22 +1,30 @@
 import { algebraWorld } from './lesson.js';
 import { groupPrelude } from './theory.js';
 
+export const mapCounterexample = `theorem mapsDifferAt {A B : Type} {f g : A → B}
+    (witness : ∃ x, f x ≠ g x) : f ≠ g := by
+  obtain ⟨x, hx⟩ := witness
+  intro eq
+  exact hx (congrFun eq x)`;
+
 const fibers = algebraWorld({
   id: 'algebra-fibers',
   prelude: `def modThree : Setoid Nat where
   r m n := m % 3 = n % 3
-  iseqv := ⟨fun _ => rfl, fun h => h.symm, fun h k => h.trans k⟩`,
+  iseqv := ⟨fun _ => rfl, fun h => h.symm, fun h k => h.trans k⟩
+
+theorem eightDiffersFromTwo : (8 : Nat) ≠ 2 := by decide`,
   title: ['函数、纤维与商集', 'Functions, fibers and quotients'],
   lessons: [
     {
       title: ['8 和 2 落在哪一格？', 'Which box contains 8 and 2?'],
-      intro: ['把每个自然数放进标有其除以 3 的余数的盒子。Lean 用 % 表示取余数。点选积木箱里的「自反」积木，让 Lean 验证 8 和 2 是否落在同一个盒子里。',
-        'Put each natural number into the box labelled by its remainder modulo 3. Lean writes remainder as %. Click the rfl block in the toolbox to check whether 8 and 2 land in the same box.'],
-      hint: ['用 rfl 让 Lean 计算等号两边。两边都化为 2 就能过关。',
-        'Use rfl to let Lean compute both sides. They should both reduce to 2.'],
+      intro: ['把每个自然数放进标有其除以 3 的余数的盒子。Lean 用 % 表示取余数。亲自填入一个 0、1、2 中的标签，再分别检验这两个输入。',
+        'Put each natural number into the box labelled by its remainder modulo 3. Lean writes remainder as %. Enter a box label from 0, 1 and 2, then verify that both inputs belong to it.'],
+      hint: ['先从 8 中减去两个 3，看剩下几。选定标签后分别计算两个余数。',
+        'Remove two groups of three from eight. Choose the remaining number, then compute each remainder.'],
       takeaway: ['同一个盒子可以装不同的数。给定函数 f，装着所有满足 f x = b 的 x 的盒子叫作 b 的纤维。',
         'A single box can contain different numbers. For a function f, the box containing every x with f x = b is the fiber over b.'],
-      binders: '', goal: '(8 : Nat) % 3 = 2 % 3', steps: ['rfl'],
+      binders: '', goal: '∃ r : Fin 3, 8 % 3 = r.val ∧ 2 % 3 = r.val', steps: ['use 2','constructor','rfl','rfl'], invalid: ['use 1\nconstructor\nrfl'],
     },
     {
       title: ['一个输入能占两个盒子吗？', 'Can one input occupy two boxes?'],
@@ -78,7 +86,7 @@ const fibers = algebraWorld({
         'The representative itself fails the test for a function on classes. Next you will construct a function whose formula agrees throughout each class.'],
       binders: '', goal: '¬ ∃ read : Quotient modThree → Nat, ∀ n, read (Quotient.mk modThree n) = n',
       steps: ['intro existsRead', 'obtain ⟨read, h⟩ := existsRead', 'have e := congrArg read sameRemainderClass',
-        'rw [h 8, h 2] at e', 'exact (by decide : (8 : Nat) ≠ 2) e'],
+        'rw [h 8, h 2] at e', 'exact eightDiffersFromTwo e'],
       options: { exact: ['e', 'sameRemainderClass'], have: ['e := h 2'] }, invalid: ['intro h', 'decide'],
     },
     {
@@ -86,14 +94,14 @@ const fibers = algebraWorld({
       title: ['亲手构造商集上的函数', 'Build a function on the quotient'],
       intro: ['r 是 A 上的等价关系，h 证明 f 在每个等价类上取常值。构造一个函数 lift，让它在 x 的等价类上取值 f x。',
         'The setoid r is an equivalence relation on A. Your evidence h says that f is constant on its classes. Construct a function lift whose value on the class of x is f x.'],
-      hint: ['Quotient.lift f 还需要一份与代表元无关的证明。先留出这个空位，再分别验证它和所求的取值公式。',
-        'Quotient.lift f needs evidence that its value is independent of the representative. Leave a hole for that evidence, then verify it and the claimed evaluation rule.'],
+      hint: ['Quotient.lift f 还需要一份与代表元无关的证明。将前面检验过的 h 交给它，再在任意代表元上验证取值公式。',
+        'Quotient.lift f needs evidence that its value is independent of the representative. Supply h as this evidence, then check the evaluation rule on an arbitrary representative.'],
       takeaway: ['商集上的函数有两部分：在代表元上的计算公式，以及这个公式与代表元选择无关的证明。',
         'A map out of a quotient combines a formula on representatives with a proof that the choice of representative preserves its value.'],
       binders: '(A B : Type) (r : Setoid A) (f : A → B) (h : ∀ x y, r.r x y → f x = f y)',
       goal: '∃ lift : Quotient r → B, ∀ x, lift (Quotient.mk r x) = f x',
-      steps: ['refine ⟨Quotient.lift f ?_, ?_⟩', 'intro x y hxy', 'exact h x y hxy', 'intro x', 'rfl'],
-      options: { exact: ['h', 'hxy'], refine: ['⟨f, ?_⟩'] },
+      steps: ['use Quotient.lift f h', 'intro x', 'rfl'],
+      options: { exact: ['h'] },
       invalid: ['exact f'],
     },
   ],
@@ -118,27 +126,32 @@ const operations = algebraWorld({
       title: ['交换两个操作会怎样？', 'What if two operations swap places?'],
       intro: ['设 inc 为加一，double 为加倍。证明先加倍再加一，与先加一再加倍，是两个不同的函数。',
         'The functions inc and double send n to n + 1 and 2 * n. Show that doubling then incrementing and incrementing then doubling give different functions.'],
-      hint: ['假设两个复合函数相等，用 congrFun h 0 比较它们在 0 处的值。Lean 可以计算并判定得到的数值等式。',
-        'Assume the composite functions are equal. Use congrFun h 0 to compare their values at zero. Lean can compute that numerical comparison.'],
+      hint: ['选一个输入，分别做两次操作。若两个输出不同，两个函数就不同。',
+        'Choose an input and carry out the operations in each order. Different outputs distinguish the functions.'],
       takeaway: ['这个例子的复合运算满足结合律，但两个因子的先后次序会改变结果。',
         'These functions compose associatively, yet reversing their order changes the result.'],
-      prelude: 'def inc (n : Nat) := n + 1\ndef double (n : Nat) := 2 * n',
+      prelude: mapCounterexample + '\n\ndef inc (n : Nat) := n + 1\ndef double (n : Nat) := 2 * n',
       binders: '', goal: 'inc ∘ double ≠ double ∘ inc',
-      steps: ['intro h', 'have atZero := congrFun h 0', 'exact (by decide : (1 : Nat) ≠ 2) atZero'],
-      options: { have: ['atOne := congrFun h 1'], exact: ['atZero'] },
+      steps: ['apply mapsDifferAt', 'use 0', 'decide'],
+      options: {},
       invalid: ['rfl'],
     },
     {
       title: ['用一组三元数推翻结合律', 'Refute associativity with one triple'],
       intro: ['整数相减还是整数。要检验这个运算能否构成半群，还需检查结合律。找一组三元数推翻它。',
         'Subtracting integers gives an integer. To form a semigroup the operation would also need associativity. Find a triple that refutes it.'],
-      hint: ['把“对所有数成立”应用到 4、2、1。(4 − 2) − 1 等于 1，而 4 − (2 − 1) 等于 3。',
-        'Specialize the proposed law to 4, 2 and 1. The left side evaluates to 1 and the right side to 3.'],
+      hint: ['先给最左边的数，再选两个被减掉的数。最后一个取 0 时，两种括号会给相同结果。',
+        'Choose the first number and the two subtrahends. If the last number is zero, both parenthesizations agree.'],
       takeaway: ['4、2、1 这一组数足以推翻对所有整数的结合律断言。',
         'The one triple (4, 2, 1) disproves the universal claim about integer subtraction.'],
+      prelude: `theorem oneBadTriple {A : Type} (op : A → A → A)
+    (bad : ∃ a b c, op (op a b) c ≠ op a (op b c)) : ¬ ∀ a b c, op (op a b) c = op a (op b c) := by
+  obtain ⟨a, b, c, h⟩ := bad
+  intro assoc
+  exact h (assoc a b c)`,
       binders: '', goal: '¬ (∀ a b c : Int, (a - b) - c = a - (b - c))',
-      steps: ['intro assoc', 'have h := assoc 4 2 1', 'exact (by decide : (1 : Int) ≠ 3) h'],
-      options: { have: ['h := assoc 0 0 0', 'h := assoc 4 2 0'], exact: ['h'] },
+      steps: ['apply oneBadTriple Int.sub', 'use 4', 'use 2', 'use 1', 'decide'],
+      options: {},
       invalid: ['intro assoc\nexact assoc 4 2 1'],
     },
     {
@@ -209,8 +222,8 @@ const group = algebraWorld({
       takeaway: ['a * x = b 的解是 a⁻¹ * b。群的乘法可以不交换，解方程时要选对乘逆元的一侧。',
         'The equation a * x = b has solution a⁻¹ * b. In a group the side on which you multiply by the inverse matters.'],
       binders: '(G : Type) [Group G] (a b : G)', goal: '∃ x : G, a * x = b',
-      steps: ['refine ⟨a⁻¹ * b, ?_⟩', 'rw [← mul_assoc]', 'rw [mul_inv]', 'exact one_mul b'],
-      options: { refine: ['⟨b * a⁻¹, ?_⟩', '⟨a * b, ?_⟩'], rw: ['inv_mul', 'mul_assoc'] },
+      steps: ['use a⁻¹ * b', 'rw [← mul_assoc]', 'rw [mul_inv]', 'exact one_mul b'],
+      options: { rw: ['inv_mul', 'mul_assoc'] },
     },
     {
       title: ['证明这个右逆是唯一的', 'Show that the right inverse is unique'],

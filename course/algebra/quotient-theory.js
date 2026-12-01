@@ -1,3 +1,4 @@
+import { quotientPrinciples } from './quotient-principles.js';
 import { homPrelude } from './theory.js';
 import { groupResults } from './foundations.js';
 
@@ -47,10 +48,12 @@ export const sameProductGoal = 'SameCoset N.toCourseSubgroup (a * b) (c * d)';
 export const sameProductBinders = '{G : Type} [Group G] (N : NormalSub G) (a b c d : G) (hac : SameCoset N.toCourseSubgroup a c) (hbd : SameCoset N.toCourseSubgroup b d)';
 export const sameProductSteps = [
   'obtain ⟨k, hk, rfl⟩ := hac', 'obtain ⟨m, hm, rfl⟩ := hbd',
-  'refine ⟨((b⁻¹ * k) * b) * m, N.product (N.conjugate b k hk) hm, ?_⟩',
-  'simp only [mul_assoc]', 'rw [← mul_assoc b, mul_inv, one_mul]',
+  'use ((b⁻¹ * k) * b) * m', 'constructor', 'apply N.product', 'exact N.conjugate b k hk', 'exact hm',
+  'simp only [mul_assoc]', 'rw [← mul_assoc b]', 'rw [mul_inv]', 'rw [one_mul]',
 ];
-export const quotientOperations = `def factorMul {G : Type} [Group G] (N : NormalSub G) (u v : Factor N) : Factor N :=
+export const quotientOperations = quotientPrinciples + `
+
+def factorMul {G : Type} [Group G] (N : NormalSub G) (u v : Factor N) : Factor N :=
   Quotient.liftOn₂ u v (fun a b => project N (a * b)) (fun a b c d hac hbd =>
     Quotient.sound (cosetProductRespects N a b c d hac hbd))
 

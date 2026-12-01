@@ -25,8 +25,13 @@ theorem totalPerm {T : Type} (w : T → Nat) {xs ys : List T} (p : xs.Perm ys) :
   induction p with
   | nil => rfl
   | cons x _ ih => exact congrArg (w x + ·) ih
-  | swap x y zs => change w y + (w x + _) = w x + (w y + _); omega
+  | swap x y zs => exact Nat.add_left_comm _ _ _
   | trans _ _ h k => exact h.trans k
+
+theorem sumFourTerms (a b c d : Nat) : [a,b,c,d].sum = a+b+c+d := by
+  simp only [List.sum_cons, List.sum_nil, Nat.add_zero, Nat.add_assoc]
+
+theorem eightPositive : 0 < (8 : Nat) := Nat.zero_lt_succ 7
 
 theorem totalRows {T U : Type} (w : U → Nat) (row : T → List U) (reps : List T) :
     total w (reps.flatMap row) = total (fun r => total w (row r)) reps := by
@@ -193,8 +198,8 @@ const regularRest = algebraWorld({
       hint:['证据依次是左乘的忠实性以及与复合相容。','Use faithfulness and then compatibility with composition.'],
       takeaway:['每个群都同构于一个置换群的子群，其对应就是左正则作用。','Every group is isomorphic to a subgroup of a permutation group through its left regular action.'],
       binders:group,goal:'∃ L : G → MotionMap G, Function.Injective L ∧ ∀ g h, L (g*h) = permCompose (L g) (L h)',
-      steps:['refine ⟨translatePerm, ?_, ?_⟩','exact leftPermFaithful','exact leftPermProduct'],
-      options:{refine:['⟨fun _ => permStay G, ?_, ?_⟩']},invalid:['refine ⟨fun _ => permStay G, ?_, ?_⟩\nintro a b h\nexact h'],
+      steps:['use translatePerm', 'constructor', 'exact leftPermFaithful', 'exact leftPermProduct'],
+      options:{use: ['(fun _ => permStay G)']},invalid:['use (fun _ => permStay G)\nintro a b h\nexact h'],
     },
   ],
 });
@@ -214,7 +219,9 @@ const counted = algebraWorld({
       hint:['空表两边都为零。给表头 x 记账后，归纳假设可展开表尾的总数。','Both totals vanish on the empty list. Account for the head x and substitute the induction hypothesis for the tail.'],
       takeaway:['可以在总和内逐列拆分贡献。','Tallying distributes over pointwise addition.'],
       binders:'{T : Type} (u v : T → Nat)',goal:'∀ xs : List T, total (fun x => u x+v x) xs = total u xs + total v xs',
-      steps:['apply List.rec','rfl','intro x xs ih','change (u x+v x)+total _ xs = (u x+total u xs)+(v x+total v xs)','rw [ih]','omega'],
+      steps:['apply List.rec', 'rfl', 'intro x xs ih',
+        'change (u x+v x)+total _ xs = (u x+total u xs)+(v x+total v xs)', 'rw [ih]',
+        'exact Nat.add_add_add_comm _ _ _ _'],
       options:{exact:['ih']},invalid:['intro xs\nrfl'],
     },
     {
@@ -259,7 +266,8 @@ const painted = algebraWorld({
       takeaway:['四分之一转把四个顶点串成一个循环，只有黑、白两种固定染色。','A quarter-turn puts the vertices into one cycle, leaving just the two monochrome colorings fixed.'],
       binders:'(c : Paint) (fixed : movePaint (dGen 4) c = c)',
       goal:'tint c 0 = tint c 1 ∧ tint c 1 = tint c 2 ∧ tint c 2 = tint c 3',
-      steps:['refine ⟨?_, ?_, ?_⟩','exact congrArg (fun p => tint p 1) fixed','exact congrArg (fun p => tint p 2) fixed','exact congrArg (fun p => tint p 3) fixed'],
+      steps:['constructor', 'exact congrArg (fun p => tint p 1) fixed', 'constructor',
+        'exact congrArg (fun p => tint p 2) fixed', 'exact congrArg (fun p => tint p 3) fixed'],
       options:{exact:['congrArg (fun p => tint p 0) fixed']},invalid:['exact ⟨rfl, rfl, rfl⟩'],
     },
     {
@@ -268,8 +276,8 @@ const painted = algebraWorld({
       hint:['半转把四个顶点分成两对。两对可独立选颜色；空动作则允许四次独立选择。','A half-turn pairs opposite vertices into two cycles. Each cycle has an independent choice; the identity allows four independent choices.'],
       takeaway:['四个旋转依次固定 16、2、4、2 个染色。','The four rotations fix 16, 2, 4 and 2 colorings respectively.'],
       binders:'',goal:'∃ q h : Nat, spins.map fixedPaint = [16,q,h,q] ∧ 16+q+h+q=24',
-      steps:['refine ⟨2,4,?_,?_⟩','decide','rfl'],options:{refine:['⟨4,2,?_,?_⟩','⟨1,6,?_,?_⟩']},
-      invalid:['refine ⟨1,6,?_,?_⟩\ndecide'],
+      steps:['use 2', 'use 4', 'constructor', 'rfl', 'rfl'],options:{use: ['4', '1']},
+      invalid:['use 1\nuse 6\nconstructor\nrfl'],
     },
     {
       number:7,name:'reflectionColorCounts',title:['区分两种反射轴','Distinguish the two kinds of reflection axis'],
@@ -277,8 +285,8 @@ const painted = algebraWorld({
       hint:['过顶点的反射有两个不动顶点和一对交换顶点，共三个独立选色；过边中点的反射只有两对。','A vertex-axis reflection has two singleton cycles and one exchanged pair, hence three choices of cycle color. An edge-axis reflection has just two pairs.'],
       takeaway:['四次反射依次固定 8、4、8、4 个染色。两类反射不能混为一个计数。','The four reflections fix 8, 4, 8 and 4 paintings. The two axis types contribute different counts.'],
       binders:'',goal:'∃ v e : Nat, flips.map fixedPaint = [v,e,v,e] ∧ v+e+v+e=24',
-      steps:['refine ⟨8,4,?_,?_⟩','decide','rfl'],options:{refine:['⟨6,6,?_,?_⟩','⟨4,8,?_,?_⟩']},
-      invalid:['refine ⟨6,6,?_,?_⟩\ndecide'],
+      steps:['use 8', 'use 4', 'constructor', 'rfl', 'rfl'],options:{use: ['6', '4']},
+      invalid:['use 6\nuse 6\nconstructor\nrfl'],
     },
     {
       number:8,name:'colorIncidences',title:['合计八个动作','Total all eight symmetries'],
@@ -286,9 +294,11 @@ const painted = algebraWorld({
       hint:['symmetries 由 spins ++ flips 定义。用 totalAppend 拆开，再用 totalAsSum 将计数写成上两关给出的列表和。','The list symmetries is spins ++ flips. Split it with totalAppend, then use totalAsSum to apply the two list certificates.'],
       takeaway:['16 个染色与 8 个动作之间共有 48 个固定关联。','There are 48 fixed incidences among the 16 colorings and 8 moves.'],
       binders:'',goal:'total fixedPaint symmetries = 48',
-      steps:['obtain ⟨q, h, hr, sr⟩ := rotationColorCounts','obtain ⟨v, e, hf, sf⟩ := reflectionColorCounts',
-        'change total fixedPaint (spins++flips) = 48','rw [totalAppend, totalAsSum fixedPaint spins, totalAsSum fixedPaint flips, hr, hf]',
-        'simp only [List.sum_cons, List.sum_nil]','omega'],
+      steps:['obtain ⟨q, h, hr, sr⟩ := rotationColorCounts', 'obtain ⟨v, e, hf, sf⟩ := reflectionColorCounts',
+        'change total fixedPaint (spins++flips) = 48',
+        'rw [totalAppend]', 'rw [totalAsSum fixedPaint spins, hr]',
+        'rw [totalAsSum fixedPaint flips, hf]',
+        'rw [sumFourTerms, sr]', 'rw [sumFourTerms, sf]'],
       options:{exact:['sr','sf']},invalid:['exact rotationColorCounts'],
     },
     {
@@ -297,7 +307,9 @@ const painted = algebraWorld({
       hint:['用点与动作名单的等式改写引理，得到“总关联数＝代表数 × 8”。再代入上一关的值。','Substitute the point and move lists into the lemma to obtain incidences = representatives × 8. Insert the preceding total.'],
       takeaway:['按正方形的全部旋转与反射视为相同，黑白顶点染色共有六个轨道。','Square vertex two-colorings have six orbits up to all rotations and reflections.'],
       binders:'(T : OrbitTable paintAction) (points : T.points = paintings) (moves : T.moves = symmetries)',goal:'T.reps.length = 6',
-      steps:['have eq := burnsideCount paintAction T','rw [points, moves] at eq','change total fixedPaint symmetries = T.reps.length * 8 at eq','rw [colorIncidences] at eq','omega'],
+      steps:['have eq := burnsideCount paintAction T', 'rw [points, moves] at eq',
+        'change total fixedPaint symmetries = T.reps.length * 8 at eq', 'rw [colorIncidences] at eq',
+        'apply Nat.eq_of_mul_eq_mul_right eightPositive', 'exact eq.symm'],
       options:{exact:['eq','moves']},invalid:['exact rfl'],
     },
     {
@@ -306,7 +318,8 @@ const painted = algebraWorld({
       hint:['选定 actualSquareTable 后，名单按定义一致。剩余的轨道数用 countAnySquareTable。','After selecting actualSquareTable, the two lists agree by definition. Apply countAnySquareTable to the remaining orbit count.'],
       takeaway:['不同的代表为全白、单黑、相邻双黑、相对双黑、三黑、全黑。枚举分类与双计数给出同一答案。','The types are no black vertices, one, adjacent pair, opposite pair, three, and all four. Direct classification and double counting agree.'],
       prelude:certifiedSquare, binders:'',goal:'∃ T : OrbitTable paintAction, T.points = paintings ∧ T.moves = symmetries ∧ T.reps.length = 6',
-      steps:['refine ⟨actualSquareTable, rfl, rfl, ?_⟩','exact countAnySquareTable actualSquareTable rfl rfl'],
+      steps:['use actualSquareTable', 'constructor', 'rfl', 'constructor', 'rfl',
+        'exact countAnySquareTable actualSquareTable rfl rfl'],
       options:{exact:['colorIncidences']},invalid:['exact colorIncidences'],
     },
   ],

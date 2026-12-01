@@ -25,9 +25,9 @@ def held {G : Type} [Group G] (H : CourseSubgroup G) (N : NormalSub G) (x : Memb
 export const restrictBinders='{G : Type} [Group G] (H : CourseSubgroup G) (N : NormalSub G) (a b : Members H)';
 export const restrictGoal='SameCoset (meetNormal H N).toCourseSubgroup a b ↔ SameCoset N.toCourseSubgroup a.val b.val';
 export const restrictSteps=['constructor','intro h','obtain ⟨k, hk, eq⟩ := h',
-  'exact ⟨k.val, hk, congrArg Subtype.val eq⟩','intro h','obtain ⟨k, hk, eq⟩ := h',
+  'use k.val', 'constructor', 'exact hk', 'exact congrArg Subtype.val eq','intro h','obtain ⟨k, hk, eq⟩ := h',
   'have inside := H.product (H.inverse a.property) b.property',
-  'rw [← eq, undoLeft] at inside','refine ⟨⟨k, inside⟩, hk, ?_⟩','exact Subtype.ext eq'];
+  'rw [← eq, undoLeft] at inside','use ⟨k, inside⟩', 'constructor', 'exact hk','exact Subtype.ext eq'];
 
 export const secondFactorDef = `def secondMap {G : Type} [Group G] (H : CourseSubgroup G) (N : NormalSub G) :
     Factor (meetNormal H N) → ProductModN H N :=

@@ -1,3 +1,4 @@
+import {inclusionPrinciple} from './quotient-principles.js';
 import { algebraWorld } from './lesson.js';
 import { cosetPrelude } from './theory.js';
 import { groupResults } from './foundations.js';
@@ -10,6 +11,15 @@ const subgroup = '{G : Type} [Group G] (H : G → Prop)';
 const enumeration = subgroup + ' (table : CosetTable H)';
 
 export const tablePrelude = cosetPrelude + `
+
+${inclusionPrinciple}
+
+theorem distinctImage {A B : Type} (f : A → B) (xs : List A)
+    (oneToOne : Function.Injective f) (distinct : xs.Nodup) : (xs.map f).Nodup := by
+  apply List.pairwise_map.mpr
+  apply distinct.imp
+  intro a b ne same
+  exact ne (oneToOne same)
 
 def intoCoset {G : Type} [Group G] (H : G → Prop) (g : G) (h : {x // H x}) :
     {x // LeftCoset H g x} :=
@@ -61,14 +71,17 @@ export const lagrangeLevels = algebraWorld({
         'Pair the inverse translate with the membership proof from the last level. Subtype.ext reduces each round trip to equality of the underlying values.'],
       takeaway: ['左乘 g 与左乘 g⁻¹ 互为逆，H 与 gH 因而等势。这个结论也适用于无限群。',
         'Left translation by g and by g⁻¹ are mutual inverses. H and gH therefore have the same cardinality, even in an infinite group.'],
+      prelude: `def reverseTranslation {G : Type} [Group G] (H : G → Prop) (g : G)
+    (x : {a : G // LeftCoset H g a}) : {a : G // H a} :=
+  ⟨g⁻¹ * x.val, translateBack H g x.val x.property⟩`,
       binders: subgroup + ' (g : G)',
       goal: '∃ back : {x // LeftCoset H g x} → {x // H x}, (∀ h, back (intoCoset H g h) = h) ∧ (∀ x, intoCoset H g (back x) = x)',
-      steps: ['refine ⟨fun x => ⟨g⁻¹ * x.val, translateBack H g x.val x.property⟩, ?_, ?_⟩',
+      steps: ['use reverseTranslation H g', 'constructor',
         'intro h', 'apply Subtype.ext', 'exact undoLeft G g h.val',
         'intro x', 'apply Subtype.ext', 'change g * (g⁻¹ * x.val) = x.val',
-        'rw [← mul_assoc, mul_inv, one_mul]'],
+        'rw [← mul_assoc]', 'rw [mul_inv]', 'rw [one_mul]'],
       options: {apply: ['propext'], rw: ['mul_assoc', 'inv_mul'], exact: ['h.property']},
-      invalid: ['refine ⟨fun x => ⟨x.val, x.property⟩, ?_, ?_⟩'],
+      invalid: ['use fun x => ⟨x.val, x.property⟩'],
     },
     {
       name: 'ownCoset',
@@ -78,8 +91,8 @@ export const lagrangeLevels = algebraWorld({
       hint: ['要使 x * h = x，可以选 H 里的哪个元素作见证？', 'Which element of H gives x * h = x?'],
       takeaway: ['对每个 x，x ∈ xH。因此左陪集覆盖整个群。', 'Each x belongs to xH, so the left cosets cover the whole group.'],
       binders: subgroup + ' (oneIn : H 1) (x : G)', goal: 'LeftCoset H x x',
-      steps: ['refine ⟨1, ?_, ?_⟩', 'exact oneIn', 'exact mul_one x'],
-      options: {refine: ['⟨x, ?_, ?_⟩', '⟨x⁻¹, ?_, ?_⟩'], exact: ['one_mul x']},
+      steps: ['use 1', 'constructor', 'exact oneIn', 'exact mul_one x'],
+      options: { exact: ['one_mul x']},
       invalid: ['exact ⟨x, oneIn, mul_one x⟩'],
     },
     {
@@ -111,8 +124,8 @@ export const lagrangeLevels = algebraWorld({
       binders: subgroup + ' (members : List G) (listed : ∀ h, h ∈ members ↔ H h) (g x : G)',
       goal: 'x ∈ cosetRow members g ↔ LeftCoset H g x',
       steps: ['constructor', 'intro hx', 'obtain ⟨h, hh, eq⟩ := List.mem_map.mp hx',
-        'exact ⟨h, (listed h).mp hh, eq⟩', 'intro hx', 'obtain ⟨h, hh, eq⟩ := hx',
-        'apply List.mem_map.mpr', 'exact ⟨h, (listed h).mpr hh, eq⟩'],
+        'use h', 'constructor', 'exact (listed h).mp hh', 'exact eq', 'intro hx', 'obtain ⟨h, hh, eq⟩ := hx',
+        'apply List.mem_map.mpr', 'use h', 'constructor', 'exact (listed h).mpr hh', 'exact eq'],
       options: {apply: ['List.mem_map.mp'], exact: ['hx', '⟨h, hh, eq⟩']},
       invalid: ['constructor\nintro hx\nexact hx'],
     },
@@ -120,14 +133,14 @@ export const lagrangeLevels = algebraWorld({
       title: ['平移后会不会重名？', 'Can translation repeat an entry?'],
       intro: ['原来的名单没有重复元素。证明平移后的名单仍无重复，而且长度相同。长度相同本身无法排除重复。',
         'The original list has no duplicates. Prove that the translated list has no duplicates either and keeps the same length. The length alone cannot detect repetitions.'],
-      hint: ['Nodup 表示不同位置的元素两两不等。如果 g * a = g * b，可以从左边消去 g。',
-        'Nodup means entries at distinct positions are pairwise unequal. An equality g * a = g * b lets you cancel g on the left.'],
+      hint: ['用 distinctImage 把名单不重复的问题化成两个条件：平移是单射，原表不重复。若 g*a=g*b，可以从左边消去 g。',
+        'Use distinctImage to reduce the problem to injectivity of translation and distinctness of the original list. Cancel g on the left of g*a=g*b.'],
       takeaway: ['平移的单射性保证每个陪集元素只占一个位置。List.length_map 给出每行的位置数。',
         'Injectivity of translation ensures each coset element occupies just one place. List.length_map counts those places.'],
       binders: '{G : Type} [Group G] (members : List G) (distinct : members.Nodup) (g : G)',
       goal: '(cosetRow members g).Nodup ∧ (cosetRow members g).length = members.length',
-      steps: ['constructor', 'apply List.pairwise_map.mpr', 'refine List.Pairwise.imp ?_ distinct',
-        'intro a b hab he', 'exact hab (cancelLeft G g he)', 'exact List.length_map _'],
+      steps: ['constructor', 'apply distinctImage', 'intro a b he',
+        'exact cancelLeft G g he', 'exact distinct', 'exact List.length_map _'],
       options: {exact: ['distinct', 'he'], apply: ['List.pairwise_map.mp']},
       invalid: ['constructor\nexact distinct'],
     },
@@ -143,7 +156,7 @@ export const lagrangeLevels = algebraWorld({
       binders: '{G : Type} [Group G] (members : List G)',
       goal: '∀ reps : List G, (reps.flatMap (cosetRow members)).length = reps.length * members.length',
       steps: ['apply List.rec', 'exact (Nat.zero_mul members.length).symm', 'intro g tail ih',
-        'rw [List.flatMap_cons, List.length_append, ih]', 'rw [List.length_cons, Nat.succ_mul]',
+        'rw [List.flatMap_cons]', 'rw [List.length_append]', 'rw [ih]', 'rw [List.length_cons, Nat.succ_mul]',
         'change (members.map (fun h => g * h)).length + tail.length * members.length = tail.length * members.length + members.length',
         'rw [List.length_map]', 'exact Nat.add_comm _ _'],
       options: {rw: ['Nat.mul_succ', 'List.length_append'], exact: ['Nat.add_assoc _ _ _']},
@@ -173,9 +186,9 @@ export const lagrangeLevels = algebraWorld({
       takeaway: ['拉格朗日定理给出了整除关系的具体见证，也就是子群的指数。',
         'Lagrange’s formula supplies the divisibility witness explicitly. It is the index of the subgroup.'],
       binders: enumeration, goal: 'table.members.length ∣ table.elements.length',
-      steps: ['refine ⟨table.reps.length, ?_⟩', 'rw [lagrangeTable H table]', 'exact Nat.mul_comm _ _'],
-      options: {refine: ['⟨table.members.length, ?_⟩', '⟨table.elements.length, ?_⟩'], exact: ['lagrangeTable H table']},
-      invalid: ['refine ⟨table.members.length, ?_⟩\nexact lagrangeTable H table'],
+      steps: ['use table.reps.length', 'rw [lagrangeTable H table]', 'exact Nat.mul_comm _ _'],
+      options: { exact: ['lagrangeTable H table']},
+      invalid: ['use table.members.length\nexact lagrangeTable H table'],
     },
     {
       title: ['十阶群能有四阶子群吗？', 'Can a group of order ten have a subgroup of order four?'],
@@ -187,7 +200,7 @@ export const lagrangeLevels = algebraWorld({
         'Four does not divide ten, so no group of order ten has a subgroup of order four. Commutativity of the group operation was never needed.'],
       binders: enumeration + ' (orderTen : table.elements.length = 10)', goal: 'table.members.length ≠ 4',
       steps: ['intro orderFour', 'have hd := subgroupOrderDivides H table', 'rw [orderTen, orderFour] at hd',
-        'have impossible : ¬ (4 : Nat) ∣ 10 := by decide', 'exact impossible hd'],
+        'have zeroRemainder : 2 = 0 := Nat.mod_eq_zero_of_dvd hd', 'exact Nat.succ_ne_zero 1 zeroRemainder'],
       options: {have: ['hd := lagrangeTable H table'], exact: ['hd', 'orderTen']},
       invalid: ['intro orderFour\nhave hd := subgroupOrderDivides H table\nexact hd'],
     },

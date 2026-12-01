@@ -14,7 +14,15 @@ export const residueTheory = `def residue (n : Nat) (z : Int) : Fin (n+1) :=
     have hp : 0 < (n+1:Int) := by omega
     have lo := Int.emod_nonneg z (by omega : (n+1:Int) ≠ 0)
     have hi := Int.emod_lt_of_pos z hp
-    omega⟩`;
+    omega⟩
+
+theorem residueValue (n : Nat) (z : Int) :
+    ((residue n z).val : Int) = z % (n+1:Int) :=
+  Int.toNat_of_nonneg (Int.emod_nonneg _ (Int.natCast_ne_zero.mpr (Nat.succ_ne_zero n)))
+
+theorem standardReading (n : Nat) (a : Fin (n+1)) :
+    (a.val : Int) % ((n+1:Nat):Int) = a.val :=
+  Int.emod_eq_of_lt (Int.ofNat_nonneg _) (Int.ofNat_lt.mpr a.isLt)`;
 
 const infinite = algebraWorld({
   ...chapter,
@@ -25,8 +33,8 @@ const infinite = algebraWorld({
       hint:['到 x 时选择步数 −x。自然数转为整数后总是非负。','Use −x as the signed count for x. A natural count coerced to an integer is nonnegative.'],
       takeaway:['生成子群要允许取逆。在整数加法群里，整数次幂对应带符号的倍数。','Generated subgroups allow inverses. For additive integers, integer powers become signed multiples.'],
       binders:'', goal:'(∀ x : Int, ∃ k : Int, k * (-1) = x) ∧ ¬ ∃ k : Nat, (k : Int) = -1',
-      steps:['constructor','intro x','refine ⟨-x, ?_⟩','omega','intro claimed','obtain ⟨k, hk⟩ := claimed','omega'],
-      options:{refine:['⟨x, ?_⟩']},invalid:['constructor\nintro x\nrefine ⟨x, ?_⟩\nomega'],
+      steps:['constructor','intro x','use -x','rw [Int.mul_neg_one, Int.neg_neg]','intro claimed','obtain ⟨k, hk⟩ := claimed','have nonneg := Int.ofNat_nonneg k','rw [hk] at nonneg','exact (Int.not_le_of_gt (Int.negSucc_lt_zero 0)) nonneg'],
+      options:{rw:['Int.neg_one_mul']},invalid:['constructor\nintro x\nuse x\nrw [Int.mul_neg_one]\nrfl'],
     },
     {
       title:['数轴装不进有限名单', 'No finite list covers the integer line'],
@@ -44,8 +52,8 @@ theorem memberBelowRoof {x : Int} {xs : List Int} (h : x ∈ xs) : x ≤ roof xs
     · exact eq ▸ Int.le_max_left _ _
     · exact Int.le_trans (ih ht) (Int.le_max_right _ _)`,
       binders:'', goal:'∀ xs : List Int, ∃ b : Int, ∀ x ∈ xs, x < b',
-      steps:['intro xs','refine ⟨roof xs + 1, ?_⟩','intro x hx','have bound := memberBelowRoof hx','omega'],
-      options:{refine:['⟨roof xs, ?_⟩','⟨0, ?_⟩']},invalid:['intro xs\nrefine ⟨0, ?_⟩\nintro x hx\nomega'],
+      steps:['intro xs','use roof xs + 1','intro x hx','apply Int.lt_add_one_of_le','exact memberBelowRoof hx'],
+      options:{exact:['hx']},invalid:['intro xs\nuse 0\nintro x hx\nexact memberBelowRoof hx'],
     },
   ],
 });
@@ -59,7 +67,7 @@ const modular = algebraWorld({
       hint:['从 −7 加两整圈共 12 步，检查所得读数。','Advance two full turns from −7 and check the resulting reading.'],
       takeaway:['模运算先取非负余数，然后才把余数放入有限类型。','Reduction takes the nonnegative remainder before storing it in a finite type.'],
       binders:'',goal:'∃ a : Fin 6, residue 5 (-7) = a ∧ a + 1 = 0',
-      steps:['refine ⟨5, ?_, ?_⟩','rfl','rfl'],options:{refine:['⟨0, ?_, ?_⟩','⟨1, ?_, ?_⟩']},invalid:['refine ⟨0, ?_, ?_⟩\nrfl'],
+      steps:['use 5','constructor','rfl','rfl'],options:{},invalid:['use 0\nconstructor\nrfl'],
     },
     {
       number:4,title:['换代表以后仍能相加', 'Add independently of representatives'],
@@ -76,9 +84,8 @@ const modular = algebraWorld({
       hint:['差的余数为零正是可整除。余数都非负，所以转为自然数不会丢掉信息。','A zero remainder characterizes divisibility. Both remainders are nonnegative, so converting them to natural numbers preserves equality.'],
       takeaway:['两个整数的差是模数的倍数，恰好等价于它们表示同一类。','Two integers give one class exactly when their difference is a multiple of the modulus.'],
       binders:'(n : Nat) (x y : Int)',goal:'residue n x = residue n y ↔ (n+1:Int) ∣ x-y',
-      steps:['have hx := Int.emod_nonneg x (by omega : (n+1:Int) ≠ 0)','have hy := Int.emod_nonneg y (by omega : (n+1:Int) ≠ 0)',
-        'rw [Int.dvd_iff_emod_eq_zero, ← Int.emod_eq_emod_iff_emod_sub_eq_zero]','rw [Fin.ext_iff]',
-        'change (x % (n+1:Int)).toNat = (y % (n+1:Int)).toNat ↔ _','omega'],
+      steps:['rw [Int.dvd_iff_emod_eq_zero, ← Int.emod_eq_emod_iff_emod_sub_eq_zero]','constructor','intro eq',
+        'rw [← residueValue n x, ← residueValue n y, eq]','intro eq','apply Fin.ext','exact congrArg Int.toNat eq'],
       options:{apply:['Fin.ext']},invalid:['rfl'],
     },
     {
@@ -120,9 +127,9 @@ const modular = algebraWorld({
       hint:['左逆律可先交换两个加数，再使用 clockInverse。','For the left inverse law, commute the two summands before applying clockInverse.'],
       takeaway:['包括只有一个元素的模 1 情形，每个正模数都给出一个阿贝尔加法群。','Every positive modulus gives an abelian additive group, including the one-element group modulo one.'],
       binders:'(n : Nat)',goal:'∃ s : Group (Fin (n+1)), s.mul = (· + ·) ∧ s.ofNat = 0 ∧ s.inv = Neg.neg ∧ ∀ a b, s.mul a b = s.mul b a',
-      steps:['refine ⟨groupFromLaws (· + ·) 0 Neg.neg ?_ ?_ ?_ ?_ ?_, rfl, rfl, rfl, ?_⟩',
+      steps:['apply assembleCommutativeGroup (· + ·) 0 Neg.neg',
         'exact clockAssoc','exact Fin.zero_add','exact Fin.add_zero','intro a','change -a + a = 0','rw [clockComm (-a) a]','exact clockInverse a','exact clockInverse','exact clockComm'],
-      options:{exact:['clockAssoc','clockInverse']},invalid:['refine ⟨groupFromLaws (· + ·) 1 Neg.neg ?_ ?_ ?_ ?_ ?_, rfl, rfl, rfl, ?_⟩'],
+      options:{exact:['clockAssoc','clockInverse']},invalid:['apply assembleCommutativeGroup (· + ·) 1 Neg.neg'],
     },
     {
       number:11,title:['模 6 的两个不同周期', 'Two different periods modulo six'],
@@ -131,7 +138,7 @@ const modular = algebraWorld({
       prelude:'abbrev firstReturn6 (a d : Nat) : Prop := 0 < d ∧ (a*d)%6 = 0 ∧ ∀ k : Fin d, 0 < k.val → (a*k.val)%6 ≠ 0',
       takeaway:['同一个六阶群里可以有三阶元素和二阶元素。','One group of order six has elements of orders three and two.'],
       binders:'',goal:'∃ d e : Nat, firstReturn6 2 d ∧ firstReturn6 3 e',
-      steps:['refine ⟨3, 2, ?_, ?_⟩','decide','decide'],options:{refine:['⟨2, 3, ?_, ?_⟩','⟨6, 6, ?_, ?_⟩']},invalid:['refine ⟨6, 6, ?_, ?_⟩\ndecide'],
+      steps:['use 3','use 2','constructor','decide','decide'],options:{},invalid:['use 6\nuse 6\nconstructor\ndecide'],
     },
   ],
 });
@@ -197,8 +204,8 @@ const subgroups = algebraWorld({
       hint:['零对应乘数 0。让分配律把 m*(a−b) 展开。','Zero has multiplier zero. Expand m*(a−b) by distributivity.'],
       takeaway:['mℤ 是加法群 ℤ 的子群，包含 m=0 的情形。','The multiples mℤ form a subgroup of ℤ, also when m=0.'],
       binders:'(m : Int)',goal:'IntSub (fun x => m ∣ x)',
-      steps:['constructor','exact ⟨0, (Int.mul_zero m).symm⟩','intro x y hx hy','obtain ⟨a, rfl⟩ := hx','obtain ⟨b, rfl⟩ := hy','refine ⟨a-b, ?_⟩','exact (Int.mul_sub m a b).symm'],
-      options:{refine:['⟨a+b, ?_⟩']},invalid:['constructor\nexact ⟨1, rfl⟩'],
+      steps:['constructor','use 0','exact (Int.mul_zero m).symm','intro x y hx hy','obtain ⟨a, rfl⟩ := hx','obtain ⟨b, rfl⟩ := hy','use a-b','exact (Int.mul_sub m a b).symm'],
+      options:{exact:['Int.mul_sub m a b']},invalid:['constructor\nuse 1\nrfl'],
     },
     {
       number:13,name:'remainderMem',title:['子群中也能取余数', 'Keep the remainder in the subgroup'],
@@ -206,8 +213,7 @@ const subgroups = algebraWorld({
       hint:['余数等于 x 减去 m 的一个整数倍。signedMultMem 记录了子群对带符号倍数的封闭性。','The remainder is x minus an integer multiple of m. Use signedMultMem for closure under signed multiples.'],
       takeaway:['如果 m 是子群的最小正元，那么余数也在子群中会强烈限制它的大小。','When m is the least positive member, subgroup membership puts a strong restriction on that remainder.'],
       binders:'{S : Int → Prop} (hs : IntSub S) {m x : Int} (hm : S m) (hx : S x)',goal:'S (x % m)',
-      steps:['have h := hs.2 x (m*(x/m)) hx (signedMultMem hs hm (x/m))','have div := Int.emod_add_mul_ediv x m',
-        'have rem : x - m*(x/m) = x % m := by omega','rw [rem] at h','exact h'],
+      steps:['have h := hs.2 x (m*(x/m)) hx (signedMultMem hs hm (x/m))','rw [← Int.emod_def] at h','exact h'],
       options:{exact:['hx','hm']},invalid:['exact signedMultMem hs hm (x/m)'],
     },
     {
@@ -217,7 +223,7 @@ const subgroups = algebraWorld({
       takeaway:['每个子群成员都是最小正元的整数倍。','Every subgroup member is an integer multiple of the least positive member.'],
       binders:'{S : Int → Prop} (hs : IntSub S) (m : Nat) (pos : 0<m) (hm : S (m:Int)) (least : ∀ k : Nat, k<m → ¬ (0<k ∧ S (k:Int))) {x : Int} (hx : S x)',
       goal:'(m:Int) ∣ x',steps:['apply Int.dvd_of_emod_eq_zero','apply smallMemberIsZero m least (remainderMem hs hm hx)',
-        'exact Int.emod_nonneg x (by omega)','exact Int.emod_lt_of_pos x (by omega)'],
+        'exact Int.emod_nonneg x (Int.natCast_ne_zero_iff_pos.mpr pos)','exact Int.emod_lt_of_pos x (Int.natCast_pos.mpr pos)'],
       options:{exact:['hm','hx']},invalid:['exact hx'],
     },
     {
@@ -227,7 +233,7 @@ const subgroups = algebraWorld({
       takeaway:['零子群对应生成元 m=0，无须对它取最小正元。','The zero subgroup has generator zero and needs no least positive member.'],
       binders:'{S : Int → Prop} (hs : IntSub S) (noPos : ¬ ∃ k : Nat, 0<k ∧ S (k:Int)) (x : Int)',
       goal:'S x ↔ (0:Int) ∣ x',steps:['constructor','intro hx','by_cases e : x = 0','exact e.symm ▸ (Int.dvd_zero (0:Int))',
-        'exact False.elim (noPos (nonzeroYieldsPos hs x hx e))','intro hd','obtain ⟨k, rfl⟩ := hd','simpa using hs.1'],
+        'exact False.elim (noPos (nonzeroYieldsPos hs x hx e))','intro hd','obtain ⟨k, rfl⟩ := hd','rw [Int.zero_mul]','exact hs.1'],
       options:{exact:['hx','hs.1']},invalid:['constructor\nintro hx\nexact hx'],
     },
     {
@@ -236,9 +242,9 @@ const subgroups = algebraWorld({
       hint:['leastNat 从正元中选最小值。用 leastDivides 向一个方向，用带符号倍数封闭性向另一个方向。','Apply leastNat to the positive members. Use leastDivides in one direction and closure under signed multiples in the other.'],
       takeaway:['每个整数子群都是 mℤ。以后整数幂映射的核也必有这种形式。','Every subgroup of the integers is mℤ. In particular this will apply to the kernel of an integer-power map.'],
       binders:'{S : Int → Prop} (hs : IntSub S)',goal:'∃ m : Nat, ∀ x : Int, S x ↔ (m:Int) ∣ x',
-      steps:['by_cases h : ∃ k : Nat, 0 < k ∧ S (k:Int)','obtain ⟨m, ⟨hm, hin⟩, small⟩ := leastNat h','refine ⟨m, ?_⟩',
-        'intro x','constructor','exact leastDivides hs m hm hin small','intro hd','obtain ⟨t, rfl⟩ := hd','exact signedMultMem hs hin t','exact ⟨0, onlyZeroSubgroup hs h⟩'],
-      options:{exact:['⟨0, onlyZeroSubgroup hs h⟩','hs.1']},invalid:['refine ⟨0, ?_⟩\nintro x\nexact Iff.rfl'],
+      steps:['by_cases h : ∃ k : Nat, 0 < k ∧ S (k:Int)','obtain ⟨m, ⟨hm, hin⟩, small⟩ := leastNat h','use m',
+        'intro x','constructor','exact leastDivides hs m hm hin small','intro hd','obtain ⟨t, rfl⟩ := hd','exact signedMultMem hs hin t','use 0','exact onlyZeroSubgroup hs h'],
+      options:{exact:['onlyZeroSubgroup hs h','hs.1']},invalid:['use 0\nintro x\nexact Iff.rfl'],
     },
   ],
 });

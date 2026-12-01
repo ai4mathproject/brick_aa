@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {verifyTacticPolicy} from './tactic-policy.mjs';
 import {checkTraceRecovery} from './trace.test-release.mjs';
 import {courseChecker} from './course-checker.mjs';
 import {levels} from '../dist/course/levels.js';
@@ -30,9 +31,13 @@ async function verifyRange(lessons, verifyRecovery) {
         assert.equal(judged.ok,kind==='valid',level.id+' '+proof+' '+JSON.stringify(judged.diagnostics));
         count++;
       }
+      const shortcut=await grade(level,'omega');
+      assert.equal(shortcut.ok,false,level.id);
+      assert.ok(shortcut.diagnostics.some(d=>/Available tactics|First give your chosen witness/u.test(d.message)),level.id+' did not enforce its policy');
+      count++;
       console.log(level.id+' ✓');
     }
-    if (verifyRecovery) await checkTraceRecovery(kernel,levels);
+    if (verifyRecovery) {await checkTraceRecovery(kernel,levels);await verifyTacticPolicy(kernel,levels);}
     return count;
   } finally {await kernel.dispose();}
 }

@@ -92,10 +92,10 @@ export const cyclicLevels = algebraWorld({
       takeaway: ['所有自然数次幂包含单位元，也对乘法封闭。要判定它们是否组成子群，还需要检查取逆。',
         'The natural powers contain the identity and are closed under multiplication. Subgroup closure also requires inverses.'],
       binders: abstractGroup + ' (x y : G) (hx : InPowers g x) (hy : InPowers g y)', goal: 'InPowers g (x * y)',
-      steps: ['obtain ⟨m, hm⟩ := hx', 'obtain ⟨n, hn⟩ := hy', 'refine ⟨m + n, ?_⟩',
+      steps: ['obtain ⟨m, hm⟩ := hx', 'obtain ⟨n, hn⟩ := hy', 'use m + n',
         'rw [powerAdd]', 'rw [hm]', 'rw [hn]'],
-      options: {refine: ['⟨m * n, ?_⟩', '⟨m, ?_⟩'], rw: ['← hm', '← hn']},
-      invalid: ['obtain ⟨m, hm⟩ := hx\nobtain ⟨n, hn⟩ := hy\nrefine ⟨m * n, ?_⟩\nrw [powerAdd]'],
+      options: {rw: ['← hm', '← hn']},
+      invalid: ['obtain ⟨m, hm⟩ := hx\nobtain ⟨n, hn⟩ := hy\nuse m * n\nrw [powerAdd]'],
     },
     {
       name: 'afterPeriod',
@@ -120,22 +120,36 @@ export const cyclicLevels = algebraWorld({
       takeaway: ['同一个元素的幂遍历了整个群。这样的元素叫作生成元，正方形的旋转群就是循环群。',
         'The powers of one element cover this entire group. Such an element is a generator, and the rotation group of the square is cyclic.'],
       binders: '', goal: '∀ x : Turn, InPowers Turn.quarter x',
-      steps: ['intro x', 'cases x', 'exact ⟨0, rfl⟩', 'exact ⟨1, rfl⟩', 'exact ⟨2, rfl⟩', 'exact ⟨3, rfl⟩'],
-      options: {exact: ['⟨4, rfl⟩']},
-      invalid: ['intro x\ncases x\nexact ⟨1, rfl⟩'],
+      steps: ['intro x', 'cases x', 'use 0', 'rfl', 'use 1', 'rfl', 'use 2', 'rfl', 'use 3', 'rfl'],
+      options: {},
+      invalid: ['intro x\ncases x\nuse 1\nrfl'],
     },
     {
+      prelude: `theorem checkShortPowers {G : Type} [Group G] (g : G) (first : gpow g 1 ≠ 1)
+    (second : gpow g 2 ≠ 1) (third : gpow g 3 ≠ 1) (k : Fin 4) (pos : 0 < k.val) : gpow g k.val ≠ 1 := by
+  have small := k.isLt
+  have cases : k.val = 1 ∨ k.val = 2 ∨ k.val = 3 := by omega
+  rcases cases with h | h | h
+  · exact h ▸ first
+  · exact h ▸ second
+  · exact h ▸ third
+
+theorem quarterNotStill : Turn.quarter ≠ 1 := by decide
+theorem halfNotStill : Turn.half ≠ 1 := by decide
+theorem backNotStill : Turn.back ≠ 1 := by decide
+theorem oneCircuit : gpow Turn.quarter 4 = 1 := rfl
+theorem twoCircuits : gpow Turn.quarter 8 = 1 := rfl`,
       title: ['找出第一次回到原位的指数', 'Find the first positive return'],
       intro: ['转四次或八次都回到原位。为 quarter 选出一个阶 d，再证明任意指数前多转 d 次都不影响结果。HasOrder 要求 d 为正、转 d 次回到原位，并排除所有更小的正指数。',
         'Four and eight quarter-turns both return to the identity. Choose the order d and prove that adding d to any exponent preserves its result. HasOrder asks for positivity, a return at d, and evidence ruling out all earlier positive returns.'],
-      hint: ['Fin d 枚举从 0 到 d − 1 的数，decide 可以检查这些有限情形。最后用 afterPeriod 推出对任意 n 的结论。',
-        'Fin d ranges from 0 through d − 1, so decide can check the smaller candidates. Apply afterPeriod to finish the statement for arbitrary n.'],
+      hint: ['四次旋转会回到起点。用 checkShortPowers 分别检查一次、两次和三次还没回来，然后用 afterPeriod 推出任意 n 的结论。',
+        'Four quarter-turns return to the start. Use checkShortPowers to check that one, two and three turns do not, then apply afterPeriod for arbitrary n.'],
       takeaway: ['quarter 的阶是 4。8 同样是周期，但检查较小正指数时已经在 4 找到一次返回。',
         'The order of quarter is 4. Although 8 is a period, the test of earlier positive powers finds a return at 4.'],
       binders: '', goal: '∃ d : Nat, HasOrder Turn.quarter d ∧ ∀ n, gpow Turn.quarter (d + n) = gpow Turn.quarter n',
-      steps: ['refine ⟨4, ⟨?_, ?_, ?_⟩, ?_⟩', 'decide', 'rfl', 'decide', 'intro n', 'exact afterPeriod Turn.quarter 4 n rfl'],
-      options: {refine: ['⟨8, ⟨?_, ?_, ?_⟩, ?_⟩', '⟨2, ⟨?_, ?_, ?_⟩, ?_⟩']},
-      invalid: ['refine ⟨8, ⟨?_, ?_, ?_⟩, ?_⟩\ndecide\nrfl\ndecide'],
+      steps: ['use 4', 'constructor', 'constructor', 'exact Nat.succ_pos 3', 'constructor', 'exact oneCircuit', 'apply checkShortPowers Turn.quarter', 'exact quarterNotStill', 'exact halfNotStill', 'exact backNotStill', 'intro n', 'exact afterPeriod Turn.quarter 4 n oneCircuit'],
+      options: {exact: ['twoCircuits', 'Nat.succ_pos 7']},
+      invalid: ['use 8\nconstructor\nconstructor\nexact Nat.succ_pos 7\nconstructor\nexact twoCircuits\nintro k hk\nexact quarterNotStill'],
     },
     {
       name: 'halfCases',
@@ -162,11 +176,12 @@ export const cyclicLevels = algebraWorld({
       takeaway: ['这就单独证明了取逆封闭。下一关把它和单位元、乘积封闭放在一起，再找一个遗漏的旋转。','You have proved inverse closure. Combine it with the identity and product conditions, then find a missing rotation.'],
       binders: '', goal: '∀ x, InPowers Turn.half x → InPowers Turn.half x⁻¹',
       steps: ['intro x hx', 'obtain ⟨n, hn⟩ := hx', 'rcases halfCases n with h | h',
-        'rw [← hn, h]', 'exact ⟨0, rfl⟩', 'rw [← hn, h]', 'exact ⟨1, rfl⟩'],
+        'rw [← hn, h]', 'use 0', 'rfl', 'rw [← hn, h]', 'use 1', 'rfl'],
       options: { exact: ['⟨1, rfl⟩', 'hx'], rw: ['hn'] }, invalid: ['intro x hx\nexact hx'],
     },
     {
       number: 8,
+      prelude: 'theorem distinctQuarter : ¬ (Turn.quarter = 1 ∨ Turn.quarter = Turn.half) := by decide',
       packFull: true,
       title: ['认证一个真子群', 'Certify a proper subgroup'],
       intro: ['把 half 的自然数次幂收成集合。证明它包含单位元、对乘法和取逆封闭，再证明 quarter 落在集合之外。',
@@ -176,11 +191,11 @@ export const cyclicLevels = algebraWorld({
       takeaway: ['半转生成的循环子群只有两个元素，四分之一转在它之外。接下来可以用群中的元素平移这个子群来构造陪集。',
         'The half-turn generates a cyclic subgroup of two elements, with the quarter-turn outside it. Translating this subgroup by a group element produces a coset.'],
       binders: '', goal: 'IsSubgroupSet (InPowers Turn.half) ∧ ¬ InPowers Turn.half Turn.quarter',
-      steps: ['constructor', 'exact ⟨⟨0, rfl⟩, powerProduct Turn.half, halfPowersInv⟩',
+      steps: ['constructor', 'constructor', 'use 0', 'rfl', 'constructor', 'exact powerProduct Turn.half', 'exact halfPowersInv',
         'intro hx', 'obtain ⟨n, hn⟩ := hx', 'have positions := halfCases n', 'rw [hn] at positions',
-        'exact (by decide : ¬ (Turn.quarter = 1 ∨ Turn.quarter = Turn.half)) positions'],
-      options: {exact: ['⟨2, rfl⟩'], refine: ['⟨⟨1, rfl⟩, powerProduct Turn.half, ?_⟩']},
-      invalid: ['constructor\nrefine ⟨⟨1, rfl⟩, powerProduct Turn.half, ?_⟩'],
+        'exact distinctQuarter positions'],
+      options: {exact: ['halfPowersInv', 'powerProduct Turn.half']},
+      invalid: ['constructor\nconstructor\nuse 1\nrfl'],
     },
   ],
 });

@@ -1,11 +1,11 @@
 import {algebraGraph, worlds} from './map.js';
 
 const tacticNotes = {
+  use:['输入一个对象作为见证。Lean 会把这个对象代入待证条件；接下来要说明它确实满足条件。','Enter a witness. Lean substitutes it into the goal, then asks you to prove the resulting property.'],
   rintro:['引入前提时直接按模式为分量取名。','Introduce a hypothesis and unpack it using a pattern.'],
   unfold:['展开指定的定义，把后续的改写目标露出来。','Expand the named definition to expose the next expression.'],
   change:['将目标写为按定义相等的表达式。','Restate the goal using definitional equality.'],
   funext:['把函数相等转为对每个输入比较输出。','Prove equality of functions pointwise.'],
-  omega:['使用上下文中的自然数或整数算术关系。','Use natural-number or integer arithmetic in the context.'],
   subst:['用等式在目标和假设里代入变量。','Substitute a variable using an equality.'],
   rename_i:['给当前分支的匿名局部证据取名。','Name otherwise inaccessible local hypotheses.'],
   simpa:['化简给定证据和目标，再比较二者。','Simplify the given evidence and the goal, then compare them.'],
@@ -45,8 +45,6 @@ export function assembleCourse(groups) {
   const tactics=Object.entries(tacticNotes).map(([name,[zh,en]])=>({id:name,name,meaning:{zh,en}}));
   const authoredCourse={id:'algebra',language:'zh',graph:algebraGraph,library:{
     rewritePractice:'algebra-functions-2',theorems:[...theorems.values()],definitions:[...definitions.values()],
-    levels:pages,tactics,examples:[
-      {kind:'calc',title:{zh:'连接两段等式',en:'Chain two equalities'},header:'example (a b c : Nat) (h : a = b) (k : b = c) : a = c := by',body:'calc\n  a = b := h\n  _ = c := k'},
-    ]}};
+    levels:pages,tactics,examples:[]}};
   return levels.map(level=>({...level,authoredCourse}));
 }

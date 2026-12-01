@@ -1,7 +1,7 @@
 import {buildCoursePacks} from './course-packs.mjs';
 import {levels} from '../course/levels.js';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -29,6 +29,15 @@ try {
   await buildCoursePacks(levels, engine, join(root, '.course-pack-cache'), packs);
   await rm(join(site, 'i18n/courses/README.md'), {force:true});
   await cp(join(root, 'NOTICE.md'), join(site, 'NOTICE.md'));
+
+  // The upstream CodeMirror editor combines generic tactics with per-level
+  // suggestions. Keep its highlighting and Unicode input, but seed the menu
+  // from the current level's rules, context and arguments alone.
+  const editorPath=join(site,'ui/vendor/lean-editor.mjs');
+  const editor=await readFile(editorPath,'utf8');
+  const genericMenu='new Map([...If,...Pf].map(r=>[r,{label:r}]))';
+  if (editor.split(genericMenu).length!==2) throw Error('Review the completion hook for this editor revision.');
+  await writeFile(editorPath,editor.replace(genericMenu,'new Map()'));
 
   const config = JSON.parse(await readFile(join(root, 'game.json'), 'utf8'));
   const html = await readFile(join(site, 'index.html'), 'utf8');

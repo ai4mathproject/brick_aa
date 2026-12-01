@@ -1,5 +1,5 @@
 // Each h acts by a product-preserving map. The action by h⁻¹ supplies its inverse.
-export const sdTheory = `structure SdAction (N H : Type) [Group N] [Group H] where
+export const sdActionRules = `structure SdAction (N H : Type) [Group N] [Group H] where
   act : H → N → N
   act_one (a : N) : act 1 a = a
   act_mul (h k : H) (a : N) : act (h * k) a = act h (act k a)
@@ -9,15 +9,15 @@ export const sdTheory = `structure SdAction (N H : Type) [Group N] [Group H] whe
 def sdMul {N H : Type} [Group N] [Group H] (A : SdAction N H) (p q : N × H) : N × H :=
   (p.1 * A.act p.2 q.1, p.2 * q.2)
 
-def sdInv {N H : Type} [Group N] [Group H] (A : SdAction N H) (p : N × H) : N × H :=
-  (A.act p.2⁻¹ p.1⁻¹, p.2⁻¹)
-
 def sdTrivial (N H : Type) [Group N] [Group H] : SdAction N H where
   act _ a := a
   act_one _ := rfl
   act_mul _ _ _ := rfl
   map_one _ := rfl
-  map_mul _ _ _ := rfl
+  map_mul _ _ _ := rfl`;
+
+const closedGroupLaws = `def sdInv {N H : Type} [Group N] [Group H] (A : SdAction N H) (p : N × H) : N × H :=
+  (A.act p.2⁻¹ p.1⁻¹, p.2⁻¹)
 
 @[reducible] def sdGroup {N H : Type} [Group N] [Group H] (A : SdAction N H) : Group (N × H) where
   mul := sdMul A
@@ -50,7 +50,9 @@ def sdTrivial (N H : Type) [Group N] [Group H] : SdAction N H where
       rw [← A.act_mul, mul_inv, A.act_one, mul_inv]
     · exact mul_inv _`;
 
-export const sdDihedralTheory = `@[reducible] def clockGroup (n : Nat) [NeZero n] : Group (Fin n) where
+export const sdTheory = sdActionRules + '\n\n' + closedGroupLaws;
+
+export const sdClockSetup = `@[reducible] def clockGroup (n : Nat) [NeZero n] : Group (Fin n) where
   mul := (· + ·)
   inv := Neg.neg
   ofNat := 0
@@ -75,16 +77,26 @@ local instance : Group Bool := flagGroup
 
 abbrev ClockAction (n : Nat) [NeZero n] := @SdAction (Fin n) Bool (clockGroup n) flagGroup
 
+theorem clockActionFrom {n : Nat} [NeZero n] (move : Bool → Fin n → Fin n)
+    (identity : ∀ a, move false a = a)
+    (compose : ∀ e f a, move (xor e f) a = move e (move f a))
+    (zero : ∀ e, move e 0 = 0)
+    (addition : ∀ e a b, move e (a+b) = move e a + move e b) :
+    ∃ A : ClockAction n, ∀ e i, A.act e i = move e i :=
+  ⟨⟨move, identity, compose, zero, addition⟩, fun _ _ => rfl⟩
+
+def switchMul (p q : Bool × Bool) : Bool × Bool := (xor p.1 q.1, xor p.2 q.2)
+
+def directClockMul {n : Nat} (p q : Dih n) : Dih n := (p.1 + q.1, xor p.2 q.2)`;
+
+export const sdDihedralTheory = sdClockSetup + `
+
 def sdInversion (n : Nat) [NeZero n] : ClockAction n where
   act := dSign
   act_one _ := rfl
   act_mul e f i := (dSignCompose e f i).symm
   map_one := dSignZero
   map_mul := dSignAdd
-
-def switchMul (p q : Bool × Bool) : Bool × Bool := (xor p.1 q.1, xor p.2 q.2)
-
-def directClockMul {n : Nat} (p q : Dih n) : Dih n := (p.1 + q.1, xor p.2 q.2)
 
 def sdClockMul {n : Nat} [NeZero n] := @sdMul (Fin n) Bool (clockGroup n) flagGroup (sdInversion n)
 
@@ -105,8 +117,8 @@ theorem clockParityHom : ∀ a b, clockParity (a + b) = xor (clockParity a) (clo
   mul_assoc := Int.add_assoc
   one_mul := Int.zero_add
   mul_one := Int.add_zero
-  inv_mul z := by change -z + z = 0; omega
-  mul_inv z := by change z + -z = 0; omega
+  inv_mul := Int.add_left_neg
+  mul_inv := Int.add_right_neg
 
 local instance : Group Int := sdIntGroup
 

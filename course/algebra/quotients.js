@@ -1,5 +1,6 @@
 import { algebraWorld } from './lesson.js';
 import { cosetPrelude, homPrelude } from './theory.js';
+import { inclusionPrinciple, quotientPrinciples } from './quotient-principles.js';
 import { groupResults } from './foundations.js';
 
 const group = '{G : Type} [Group G]';
@@ -7,7 +8,9 @@ const subset = group + ' (S : G → Prop)';
 const divisionTest = subset + ' (closed : DivClosed S) (inhabited : ∃ x, S x)';
 
 const cosets = algebraWorld({
-  id: 'algebra-cosets', title: ['子群与陪集', 'Subgroups and cosets'], prelude: cosetPrelude,
+  id: 'algebra-cosets', title: ['子群与陪集', 'Subgroups and cosets'], prelude: cosetPrelude + `
+
+${inclusionPrinciple}`,
   lessons: [
     {
       title: ['从一个元素找出单位元', 'Find the identity from one element'],
@@ -51,8 +54,8 @@ const cosets = algebraWorld({
       hint: ['选择 g⁻¹ * x 作见证，然后把括号移向左边以消去 g⁻¹。', 'Choose g⁻¹ * x as the witness and reassociate to cancel on the left.'],
       takeaway: ['乘上 g⁻¹ 就把寻找陪集代表的问题带回了 S。', 'Multiplication by g⁻¹ takes the representative problem back into S.'],
       binders: subset + ' (g x : G) (hx : S (g⁻¹ * x))', goal: 'LeftCoset S g x',
-      steps: ['refine ⟨g⁻¹ * x, hx, ?_⟩', 'rw [← mul_assoc]', 'rw [mul_inv, one_mul]'],
-      options: { refine: ['⟨x, ?_, ?_⟩'], rw: ['mul_assoc', 'inv_mul'] },
+      steps: ['use g⁻¹ * x', 'constructor', 'exact hx', 'rw [← mul_assoc]', 'rw [mul_inv, one_mul]'],
+      options: { rw: ['mul_assoc', 'inv_mul'] },
       invalid: ['exact ⟨x, hx, rfl⟩'],
     },
     {
@@ -63,8 +66,8 @@ const cosets = algebraWorld({
       takeaway: ['把代表 g 换成 g * h 后，所得陪集包含在原来的陪集中。', 'Replacing g by g * h gives a coset contained in the original coset.'],
       name: 'shiftInto', binders: subset + ' (mulClosed : ∀ a b, S a → S b → S (a * b)) (g h x : G) (hh : S h) (hx : LeftCoset S (g * h) x)',
       goal: 'LeftCoset S g x',
-      steps: ['obtain ⟨k, hk, he⟩ := hx', 'refine ⟨h * k, mulClosed h k hh hk, ?_⟩', 'rw [← mul_assoc]', 'exact he'],
-      options: { refine: ['⟨k * h, mulClosed k h hk hh, ?_⟩'], rw: ['mul_assoc'] },
+      steps: ['obtain ⟨k, hk, he⟩ := hx', 'use h * k', 'constructor', 'exact mulClosed h k hh hk', 'rw [← mul_assoc]', 'exact he'],
+      options: { rw: ['mul_assoc'] },
       invalid: ['obtain ⟨k, hk, he⟩ := hx\nexact ⟨k, hk, he⟩'],
     },
     {
@@ -78,8 +81,8 @@ const cosets = algebraWorld({
         'A coset can have many representatives. The inverse shift supplies the reverse containment.'],
       binders: subset + ' (mulClosed : ∀ a b, S a → S b → S (a * b)) (invClosed : ∀ a, S a → S (a⁻¹)) (g h : G) (hh : S h)',
       goal: 'LeftCoset S (g * h) = LeftCoset S g',
-      steps: ['funext x', 'apply propext', 'constructor', 'exact shiftInto S mulClosed g h x hh', 'intro hx',
-        'apply shiftInto S mulClosed (g * h) (h⁻¹) x (invClosed h hh)', 'rw [mul_assoc, mul_inv, mul_one]', 'exact hx'],
+      steps: ['apply sameSetByInclusions', 'intro x', 'exact shiftInto S mulClosed g h x hh', 'intro x hx',
+        'apply shiftInto S mulClosed (g * h) (h⁻¹) x (invClosed h hh)', 'rw [mul_assoc]', 'rw [mul_inv]', 'rw [mul_one]', 'exact hx'],
       options: { apply: ['shiftInto S mulClosed g h x hh'], rw: ['inv_mul', '← mul_assoc'] },
       invalid: ['rfl'],
     },
@@ -93,8 +96,8 @@ const cosets = algebraWorld({
         'Each of the three cosets contributes two elements, with no overlap. This is Lagrange’s formula 6 = 3 × 2 in this example.'],
       prelude: 'def cosetPair (r : Fin 6) : List (Fin 6) := [r, r + 3]',
       binders: '', goal: '∃ a b : Fin 6, ∀ x : Fin 6, (cosetPair 0 ++ cosetPair a ++ cosetPair b).count x = 1',
-      steps: ['refine ⟨1, 2, ?_⟩', 'decide'], options: { refine: ['⟨1, 4, ?_⟩', '⟨3, 5, ?_⟩', '⟨4, 5, ?_⟩'] },
-      invalid: ['refine ⟨1, 4, ?_⟩\ndecide'],
+      steps: ['use 1', 'use 2', 'decide'],
+      invalid: ['use 1\nuse 4\ndecide'],
     },
   ],
 });
@@ -103,7 +106,9 @@ const map = '{G K : Type} [Group G] [Group K] (f : G → K) (hm : PreservesMul f
 
 // The relation uses the kernel subgroup; the previous level proves that it
 // agrees with equality of images. That proof supplies all three Setoid laws.
-const kernelClasses = `def kernelClasses {G K : Type} [Group G] [Group K] (f : G → K) (hm : PreservesMul f) : Setoid G where
+const kernelClasses = quotientPrinciples + `
+
+def kernelClasses {G K : Type} [Group G] [Group K] (f : G → K) (hm : PreservesMul f) : Setoid G where
   r x y := Kernel f (x⁻¹ * y)
   iseqv := {
     refl := fun x => (kernelFiber f hm x x).mpr rfl
@@ -145,7 +150,7 @@ const hom = algebraWorld({
       takeaway: ['保持乘法也足以保持逆。这个事实会用来计算共轭的像。',
         'Multiplicativity also forces preservation of inverses. You can now compute the image of a conjugate.'],
       name: 'homInverse', binders: map + ' (x : G)', goal: 'f (x⁻¹) = (f x)⁻¹',
-      steps: ['apply cancelLeft K (f x)', 'rw [← hm x (x⁻¹)]', 'rw [mul_inv, homUnit f hm, mul_inv]'],
+      steps: ['apply cancelLeft K (f x)', 'rw [← hm x (x⁻¹)]', 'rw [mul_inv]', 'rw [homUnit f hm]', 'rw [mul_inv]'],
       options: { apply: ['cancelLeft K ((f x)⁻¹)'], rw: ['homUnit f hm', 'inv_mul'] },
       invalid: ['exact hm x (x⁻¹)'],
     },
@@ -159,8 +164,8 @@ const hom = algebraWorld({
       takeaway: ['核非空且对 a * b⁻¹ 封闭，满足「子群与陪集」中证明的子群判别法。',
         'The kernel is nonempty and closed under a * b⁻¹, precisely the conditions of the subgroup test.'],
       binders: map, goal: '(∃ x, Kernel f x) ∧ ∀ a b, Kernel f a → Kernel f b → Kernel f (a * b⁻¹)',
-      steps: ['constructor', 'exact ⟨1, homUnit f hm⟩', 'intro a b ha hb',
-        'have e : f a = f b := Eq.trans ha (Eq.symm hb)', 'change f (a * b⁻¹) = 1', 'rw [hm, homInverse f hm, e, mul_inv]'],
+      steps: ['constructor', 'use 1', 'exact homUnit f hm', 'intro a b ha hb',
+        'change f a = 1 at ha', 'change f b = 1 at hb', 'have e := ha.trans hb.symm', 'change f (a * b⁻¹) = 1', 'rw [hm]', 'rw [homInverse f hm]', 'rw [e]', 'rw [mul_inv]'],
       options: { exact: ['homUnit f hm'], rw: ['inv_mul', 'one_mul'] },
       invalid: ['constructor\nexact ⟨1, homUnit f hm⟩'],
     },
@@ -173,7 +178,7 @@ const hom = algebraWorld({
       takeaway: ['核在任意共轭下封闭，这给出了核作为子群的正规性条件。',
         'The kernel is closed under conjugation by every group element, the normality condition for a subgroup.'],
       binders: map + ' (n g : G) (hn : Kernel f n)', goal: 'Kernel f ((g * n) * g⁻¹)',
-      steps: ['change f ((g * n) * g⁻¹) = 1', 'rw [hm, hm]', 'rw [show f n = 1 from hn, mul_one]', 'rw [homInverse f hm, mul_inv]'],
+      steps: ['change f ((g * n) * g⁻¹) = 1', 'rw [hm, hm]', 'change f n = 1 at hn', 'rw [hn, mul_one]', 'rw [homInverse f hm, mul_inv]'],
       options: { rw: ['one_mul', 'inv_mul', '← mul_assoc'] },
       invalid: ['exact hn'],
     },
@@ -196,15 +201,15 @@ const hom = algebraWorld({
       title: ['在核的商集上定义映射', 'Construct the map out of the quotient'],
       intro: ['kernelClasses 按 a⁻¹ * b 是否在核中来分组。请构造一个从这些类到 K 的映射，使 [x] 映到 f x。',
         'The relation kernelClasses identifies a and b when a⁻¹ * b lies in the kernel. Construct a map from these classes to K that sends [x] to f x.'],
-      hint: ['Quotient.lift 先要一个代表元上的函数，再要它与代表元的选择无关。上一关刚证明了这个条件。',
-        'Quotient.lift asks for a function on representatives and a proof that the choice of representative does not affect the value. Use the forward direction of the last level.'],
+      hint: ['用 descendFrom 指定代表元上的公式 f，然后说明满足核关系的两个代表元有相同的像。',
+        'Use descendFrom to select f as the formula on representatives. Then use the forward direction of kernelFiber to show that the formula respects the relation.'],
       takeaway: ['f 分解为两步：先取核陪集，再在类上取值。良定义性是这个构造所需的证明。',
         'The original map factors through the projection onto kernel cosets. Well-definedness is the proof needed to construct the factor.'],
       prelude: kernelClasses, binders: map,
       goal: '∃ F : Quotient (kernelClasses f hm) → K, ∀ x, F (Quotient.mk _ x) = f x',
-      steps: ['refine ⟨Quotient.lift f ?_, ?_⟩', 'intro a b hab', 'exact (kernelFiber f hm a b).mp hab', 'intro x', 'rfl'],
-      options: { exact: ['(kernelFiber f hm b a).mp hab'], refine: ['⟨fun _ => 1, ?_⟩'] },
-      invalid: ['refine ⟨fun _ => 1, ?_⟩\nintro x\nrfl'],
+      steps: ['apply descendFrom (kernelClasses f hm) f', 'intro a b hab', 'exact (kernelFiber f hm a b).mp hab'],
+      options: { exact: ['(kernelFiber f hm b a).mp hab'] },
+      invalid: ['use fun _ => 1\nintro x\nrfl'],
     },
     {
       title: ['分解所得的映射保持乘法', 'Show the factor preserves products'],
@@ -216,9 +221,9 @@ const hom = algebraWorld({
         'The quotient by the kernel carries multiplication. The factor constructed in the preceding level is itself multiplicative.'],
       prelude: cosetProduct, binders: map + ' (F : Quotient (kernelClasses f hm) → K) (hf : ∀ x, F (Quotient.mk _ x) = f x) (q r : Quotient (kernelClasses f hm))',
       goal: 'F (cosetProduct f hm q r) = F q * F r',
-      steps: ['refine Quotient.inductionOn₂ q r ?_', 'intro a b',
-        'change F (Quotient.mk _ (a * b)) = F (Quotient.mk _ a) * F (Quotient.mk _ b)', 'rw [hf, hf, hf]', 'exact hm a b'],
-      options: { exact: ['hm b a', 'hf a'], refine: ['Quotient.inductionOn q ?_'] },
+      steps: ['apply onRepresentativePairs q r', 'intro a b',
+        'change F (Quotient.mk _ (a * b)) = F (Quotient.mk _ a) * F (Quotient.mk _ b)', 'rw [hf]', 'rw [hf]', 'rw [hf]', 'exact hm a b'],
+      options: { exact: ['hm b a', 'hf a'] },
       invalid: ['rfl'],
     },
     {
@@ -230,7 +235,7 @@ const hom = algebraWorld({
       takeaway: ['商集的每个元素都有代表元，因此在所有代表元上的取值唯一决定了分解映射。',
         'Every quotient element has a representative. Agreement on representatives therefore determines the factor map uniquely.'],
       prelude: kernelClasses, binders: map + ' (F T : Quotient (kernelClasses f hm) → K) (hf : ∀ x, F (Quotient.mk _ x) = f x) (ht : ∀ x, T (Quotient.mk _ x) = f x)',
-      goal: 'F = T', steps: ['funext q', 'refine Quotient.inductionOn q ?_', 'intro x', 'exact (hf x).trans (ht x).symm'],
+      goal: 'F = T', steps: ['funext q', 'apply onRepresentatives q', 'intro x', 'exact (hf x).trans (ht x).symm'],
       options: { exact: ['hf x', 'ht x', '(ht x).trans (hf x).symm'] },
       invalid: ['funext q\nrfl'],
     },

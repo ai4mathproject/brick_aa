@@ -33,7 +33,7 @@ export function withShortStackTrace(compile, proofDocument) {
         // Mark just the state after this uninstrumented prefix. The earlier
         // steps use identical source and receive no extra goal metavariables.
         const probeSteps=[...prefix,'skip'];
-        const probe=proofDocument(level,probeSteps.join('\n'),probeSteps);
+        const probe=proofDocument(level,probeSteps.join('\n'),probeSteps,true);
         const mark=probe.firstTraceLine+i,lines=probe.source.split('\n');
         for(let j=0;j<=probeSteps.length;j++) {
           const row=probe.firstTraceLine+j-1;

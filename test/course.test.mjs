@@ -73,3 +73,37 @@ test('deployed entry, current upstream trace module and pack catalog are present
   const trace=await readFile(new URL('../dist/runtime/trace-module.mjs',import.meta.url),'utf8');
   assert.ok(trace.length>1000);
 });
+
+test('every toolbox is scoped to its teaching route and witness arguments are learner input',()=>{
+  for(const l of levels) {
+    const ops=new Set(l.blocks.map(b=>b.code.split(' ')[0]));
+    assert.deepEqual(ops,new Set(l.proofPolicy.tactics),l.id);
+    for(const op of ['refine','omega','grind','aesop','exact?','native_decide']) assert.ok(!ops.has(op),l.id);
+    for(const b of l.blocks.filter(b=>b.code==='use {arg}')) {
+      assert.equal(b.inputKind,'witness');assert.equal(b.args.length,0);
+    }
+    assert.doesNotMatch(l.fixtures.valid[0],/\b(refine|omega|native_decide|aesop|grind)\b/u,l.id);
+    assert.doesNotMatch(JSON.stringify(l.courseText),/\b(refine|omega)\b/u,l.id);
+  }
+  const first=byId.get('algebra-group-examples-1');
+  assert.deepEqual(new Set(first.proofPolicy.tactics),new Set(['use','constructor','exact']));
+  assert.ok(first.proofPolicy.startWithWitness);
+  const [step]=blocksFromSource('use Int.neg a',first.blocks);
+  assert.ok(step.free && step.kind==='brick' && step.argument==='Int.neg a');
+});
+
+test('the witness field starts blank, previews typed terms, and cannot erase a placed brick by accident',async()=>{
+  const {witnessInput}=await import('../dist/course/proof-controls.js');
+  class Input extends EventTarget {
+    setAttribute(key,value){ this[key]=value; }
+    blur(){this.dispatchEvent(new Event('change'));}
+  }
+  const doc={createElement:()=>new Input()}, entered=[];
+  const start=witnessInput(doc,'','use',(v,free)=>entered.push([v,free]),true);
+  assert.equal(start.value,'');
+  start.value=' -a ';start.dispatchEvent(new Event('input'));
+  assert.deepEqual(entered,[['-a',true]]);
+  const placed=witnessInput(doc,'-a','use',(v,free)=>entered.push([v,free]),false);
+  placed.value='';placed.blur();assert.equal(placed.value,'-a');assert.equal(entered.length,1);
+  placed.value='Int.neg a';placed.blur();assert.deepEqual(entered.at(-1),['Int.neg a',true]);
+});
