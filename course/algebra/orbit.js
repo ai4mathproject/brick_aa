@@ -58,6 +58,7 @@ export const orbitLevels = algebraWorld({
     },
     {
       name: 'lands_iff_coset',
+      packFull: true,
       title: ['两个动作相差哪个稳定子元素？', 'Recover the stabilizer element between two moves'],
       intro: ['用通常的集合定义读左陪集 hH，g 属于 hH 就表示有 s ∈ H 使 h * s = g。把之前的落点判别改写成这个形式。',
         'Read the left coset hH as a subset. Membership of g means that h * s = g for some s in the stabilizer H. Put the earlier destination criterion in this form.'],
@@ -104,6 +105,7 @@ export const orbitLevels = algebraWorld({
     },
     {
       name: 'destination_injective',
+      packFull: true,
       title: ['落点相同的两个陪集相等', 'Equal destinations determine equal cosets'],
       intro: ['设 F 满足刚证明的成员判别。若 F C 和 F D 相同，证明 C 与 D 相等。这里 C 和 D 都是子集，可以检查任意 g 属于哪一个。',
         'Suppose F satisfies the membership criterion. If F C and F D are equal, prove that the cosets C and D are equal by comparing their two membership predicates.'],

@@ -83,6 +83,7 @@ const actions = algebraWorld({
     },
     {
       name: 'destination_iff_stabilizer',
+      packFull: true,
       title: ['稳定子的陪集刻画落点', 'Stabilizer cosets characterize destinations'],
       intro: ['我们已经证明，从相同落点可以得到一个稳定子元素。现在证明两个群元素把 x 移到同一点，当且仅当它们相差一个稳定子元素。',
         'You have one direction of the criterion. Prove that two elements take x to the same point exactly when their relative displacement belongs to the stabilizer.'],

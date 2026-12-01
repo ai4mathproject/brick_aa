@@ -3,9 +3,11 @@ import { groupResults } from './foundations.js';
 import { groupPrelude, subgroupSetDefinition } from './theory.js';
 import { countingLevels, triangleSymmetryDefinition } from './actions.js';
 
+export const conjElementDefinition = `def conjElem {G : Type} [Group G] (g x : G) : G := (g * x) * g⁻¹`;
+
 const conjugationTheory = subgroupSetDefinition + `
 
-def conjElem {G : Type} [Group G] (g x : G) : G := (g * x) * g⁻¹
+${conjElementDefinition}
 
 def conjSet {G : Type} [Group G] (g : G) (H : G → Prop) (y : G) : Prop :=
   ∃ x : G, H x ∧ conjElem g x = y
@@ -106,6 +108,7 @@ export const conjugationLevels = algebraWorld({
       invalid: ['change ((g * h) * x) * (g⁻¹ * h⁻¹) = (g * ((h * x) * h⁻¹)) * g⁻¹'],
     },
     {
+      packFull: true,
       title: ['追踪两次移动前的成员', 'Trace a member through two images'],
       intro: ['conjSet g H 包含每个从 H 中的某个 x 共轭而来的元素。证明先移动整个集合两次和用 g * h 移动一次得到同一集合。',
         'The set conjSet g H consists of elements obtained by conjugating some x in H. Prove that moving the set twice gives its image under g * h.'],
@@ -139,6 +142,7 @@ export const conjugationLevels = algebraWorld({
     },
     {
       name: 'normalIffFixed',
+      packFull: true,
       title: ['把逐元素封闭变成集合相等', 'Turn elementwise closure into equality'],
       intro: ['IsNormal H 要求 H 是子群，并且每个成员在任意共轭下仍属于 H。证明这恰好意味着每次共轭都把整个 H 送回它自己。',
         'IsNormal H means H is a subgroup and every conjugation sends its members back into H. Prove this is equivalent to every conjugate set being exactly H.'],

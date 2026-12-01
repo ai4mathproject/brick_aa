@@ -9,7 +9,7 @@ const shiftFacts = cosetLevels.map(level => level.provedTheorem)
 const subgroup = '{G : Type} [Group G] (H : G → Prop)';
 const enumeration = subgroup + ' (table : CosetTable H)';
 
-const tablePrelude = cosetPrelude + `
+export const tablePrelude = cosetPrelude + `
 
 def intoCoset {G : Type} [Group G] (H : G → Prop) (g : G) (h : {x // H x}) :
     {x // LeftCoset H g x} :=
@@ -53,6 +53,7 @@ export const lagrangeLevels = algebraWorld({
       invalid: ['obtain ⟨h, hh, eq⟩ := hx\nexact hh'],
     },
     {
+      packFull: true,
       title: ['交出双射的逆映射', 'Construct the inverse of translation'],
       intro: ['intoCoset H g 把 h ∈ H 送到 g * h ∈ gH。选一个反向映射，再分别验证从 H 出发和从 gH 出发都能回到原点。这里 h.val 是元素，h.property 是成员证明。',
         'The map intoCoset H g sends h in H to g * h in gH. Supply a map in the opposite direction and check both round trips. The field h.val is the element and h.property proves membership.'],

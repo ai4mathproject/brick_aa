@@ -12,24 +12,24 @@ const factor = groupMap + ' ' + factorMap + ' ' + onReps;
 
 // Supply the type of image elements and the constructors. The closure proof
 // needed to turn multiplication in K into a product on the image is level 2.
-const imageTheory = cosetProduct + `
+export const multiplicativeIsoDefinition = `structure IsMultiplicativeIso {A B : Type} (opA : A → A → A) (opB : B → B → B)
+    (F : A → B) : Prop where
+  injective : Function.Injective F
+  surjective : Function.Surjective F
+  map_product : ∀ a b, F (opA a b) = opB (F a) (F b)`;
 
-def ImageOf {G K : Type} (f : G → K) := { y : K // ∃ x, f x = y }
+export const imageDefinitions = `def ImageOf {G K : Type} (f : G → K) := { y : K // ∃ x, f x = y }
 
 def imagePoint {G K : Type} (f : G → K) (x : G) : ImageOf f :=
   ⟨f x, x, rfl⟩
 
 def imageProduct {G K : Type} [Group K] {f : G → K}
     (closed : ∀ u v : ImageOf f, ∃ a, f a = u.val * v.val) (u v : ImageOf f) : ImageOf f :=
-  ⟨u.val * v.val, closed u v⟩
+  ⟨u.val * v.val, closed u v⟩`;
 
-structure IsMultiplicativeIso {A B : Type} (opA : A → A → A) (opB : B → B → B)
-    (F : A → B) : Prop where
-  injective : Function.Injective F
-  surjective : Function.Surjective F
-  map_product : ∀ a b, F (opA a b) = opB (F a) (F b)`;
+const imageTheory = [cosetProduct,imageDefinitions,multiplicativeIsoDefinition].join('\n\n');
 
-const switches = `instance : Group Bool where
+export const switchGroups = `instance : Group Bool where
   mul := xor
   ofNat := false
   inv := id
@@ -51,6 +51,9 @@ instance : Group (Bool × Bool) where
   mul_one := by decide
   inv_mul := by decide
   mul_inv := by decide
+`
+
+const switches = switchGroups + `
 
 def firstSwitch (p : Bool × Bool) : Bool := p.1
 
@@ -173,7 +176,7 @@ export const isomorphismLevels = algebraWorld({
       options: { exact: ['hm b a', 'hf (a * b)'] }, invalid: ['rfl'],
     },
     {
-      number: 7,
+      number: 7, name: 'firstIsomorphism',
       title: ['组装第一同构定理', 'Assemble the first isomorphism theorem'],
       intro: ['证明 G 对核的商与 f 的像同构。选出标准映射，把它是单射、满射和保持乘法的三份证明装入 IsMultiplicativeIso。',
         'Prove that the quotient of G by the kernel is isomorphic to the image of f. Choose the canonical map and assemble its injectivity, surjectivity and product law into IsMultiplicativeIso.'],

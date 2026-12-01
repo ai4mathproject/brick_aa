@@ -5,7 +5,9 @@ const labels = {
   left: '选择左侧', right: '选择右侧', exact: '提交证据', have: '建立中间结论', intro: '引入假设', obtain: '提取见证',
   refine: '搭建证明项', rfl: '自反', rw: '改写', simp: '化简', symm: '对称',
   change: '展开目标', show: '展开目标', funext: '逐点证明', omega: '整数推理',
-  rcases: '拆开条件', use: '给出见证', subst: '代入等式',
+  let:'定义局部对象', simpa:'化简并提交', rename_i:'给分支命名', by_cases:'按条件分类',
+  induction:'数学归纳', unfold:'展开定义', contradiction:'排除矛盾',
+  rintro:'引入并拆开', rcases: '拆开条件', use: '给出见证', subst: '代入等式',
 };
 
 function palette(steps, options = {}) {
@@ -29,7 +31,7 @@ function palette(steps, options = {}) {
   return [...blocks.values()];
 }
 
-const courseTitle = ['抽象代数 I & II', 'Abstract Algebra I & II'];
+const courseTitle = ['抽象代数', 'Abstract Algebra'];
 const chapters = {
   'algebra-fibers': ['用函数值划分元素，再把函数定义在等价类上。', 'Group inputs by their image and descend a function to equivalence classes.'],
   'algebra-operations': ['通过运算与反例，辨认结合律和单位元所起的作用。', 'Test operations and counterexamples to identify the roles of associativity and identity.'],
@@ -70,11 +72,12 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
       name: lesson.name, declaration, signature: declaration, origin: levelId,
       source: 'theorem ' + declaration + ' := by\n' + lesson.steps.map(s => '  ' + s).join('\n'),
     };
+    const levelPrelude = [imported, ...chapterFacts.map(fact => fact.source), lesson.prelude].filter(Boolean).join('\n\n');
     const level = {
       id: levelId, gameId: 'algebra', gameTitle: courseTitle[0], world: title[0],
       courseText, ...courseText.zh, courseLocale: 'zh', context: theoremBinders(theoremHeader),
       statement: lesson.goal, theoremHeader, blocks: palette([...lesson.steps, ...alternatives.flat()], lesson.options),
-      prelude: [imported, ...chapterFacts.map(fact => fact.source), lesson.prelude].filter(Boolean).join('\n\n'),
+      prelude:levelPrelude, packPrelude: lesson.prelude || lesson.packFull ? levelPrelude : imported,
       fixtures: {valid: [body, ...alternatives.map(lines => lines.join('\n'))], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
       priorTheorems: [...uses, ...chapterFacts], librarySource, provedTheorem,
     };

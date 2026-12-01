@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Abstract Algebra I & II proof game with a browser-based Lean kernel",
+  "description": "Abstract Algebra proof game with a browser-based Lean kernel",
   "license": "GPL-3.0-only",
   "engines": {
     "node": ">=24"
@@ -16,6 +16,6 @@
     "start": "node scripts/serve.mjs"
   },
   "dependencies": {
-    "lean4bricks": "https://codeload.github.com/ai4mathproject/lean4bricks/tar.gz/c5e915618184ae668c5bb0b5533dc2c40c0a69ec"
+    "lean4bricks": "https://codeload.github.com/ai4mathproject/lean4bricks/tar.gz/61be1718e6d8849b7d85a1b49df17055f993e856"
   }
 }

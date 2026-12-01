@@ -1,41 +1,43 @@
-# 抽象代数 I & II · Abstract Algebra
+# 抽象代数 · Abstract Algebra
 
-根据厦门大学马来西亚分校 MAT211、MAT205 的原版游戏重编，共 13 章、103 关，提供中英文题面与提示。每关的参考解都少于 20 行。学生可以从积木切换到逐行代码或整块 Lean 代码。群公理、商群和群作用均在课程中定义，证明使用浏览器内的 Lean 核心库检查。
+面向初学者的中英双语 Lean 积木游戏。全课按一条学习路线编排，共 15 个世界、290 关。从读目标和使用 tactic 起步，逐步构造群、比较群并研究有限群的结构。参考解中位数为 5 行，最长 16 行。玩家也可以在逐行或整块编辑器中提交自己的证明。数学定义和证明只使用课程自带的材料与 Lean 核心库。
 
-[在线游戏](https://ai4mathproject.github.io/brick_aa/) · [课程地图](https://ai4mathproject.github.io/brick_aa/?lang=zh&map=1) · [English](https://ai4mathproject.github.io/brick_aa/?lang=en) · [来源与许可](NOTICE.md)
+[从第一块积木开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-tools-1) · [课程地图](https://ai4mathproject.github.io/brick_aa/?map=1&lang=zh) · [English](https://ai4mathproject.github.io/brick_aa/?lang=en) · [来源与许可](NOTICE.md)
 
-## 课程路线
+## 学习路线
 
-| 顺序 | 章节 | 关数 | 这一章要解决的问题 |
+| 顺序 | 世界 | 关数 | 学习任务 |
 | --- | --- | ---: | --- |
-| 1 | [函数与原像](https://ai4mathproject.github.io/brick_aa/?level=algebra-functions-1&lang=zh) | 8 | 怎样从满射找见证，再用单射证明这个见证唯一？ |
-| 2 | 运算与单位元 | 5 | 怎样用一个反例推翻结合律，又怎样证明单位元唯一？ |
-| 3 | 群方程与消去律 | 6 | 怎样只靠群公理解方程，推出乘积求逆的倒序公式？ |
-| 4 | [幂、生成元与元素阶](https://ai4mathproject.github.io/brick_aa/?level=algebra-cyclic-1&lang=zh) | 9 | 正方形转四分之一圈能生成全部旋转，为什么半转只能生成真子群？ |
-| 5 | 子群与陪集 | 7 | 怎样用子群判别法检验封闭性，再选出划分 ℤ/6 的陪集代表？ |
-| 6 | [陪集计数与拉格朗日定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-lagrange-1&lang=zh) | 10 | 为什么每个陪集和子群等大？怎样用一份有限陪集划分表证明子群的阶整除群阶？ |
-| 7 | 函数、纤维与商集 | 7 | 当 8 与 2 决定同一个模 3 的类时，有哪些函数可以定义在类上？ |
-| 8 | 同态、核与商 | 8 | 核为什么正规？怎样构造经过核商的唯一同态？ |
-| 9 | [第一同构定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-isomorphism-1&lang=zh) | 9 | 怎样比较两个核陪集，再证明从核商到像的映射既是双射，又保持乘法？ |
-| 10 | 群作用 | 7 | 两个群元素把一个点送到同一位置，与固定该点的元素有什么关系？ |
-| 11 | [轨道–稳定子定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-orbit-1&lang=zh) | 8 | 怎样构造稳定子左陪集与轨道点之间的双射？ |
-| 12 | 有限群的计数 | 10 | 怎样数出三角形对称群的共轭类和 Sylow 子群，再用整除与同余条件限制子群个数？ |
-| 13 | [共轭与正规子群](https://ai4mathproject.github.io/brick_aa/?level=algebra-conjugation-1&lang=zh) | 9 | 为什么旋转子群正规、反射子群可以不正规？怎样从 Sylow 子群个数为一推出正规性？ |
+| 1 | [证明入门：先学积木](https://ai4mathproject.github.io/brick_aa/?level=algebra-tools-1&lang=zh) | 20 | 从读目标开始，练习改写、分类、证据和归纳。 |
+| 2 | [群公理与群方程](https://ai4mathproject.github.io/brick_aa/?level=algebra-group-examples-1&lang=zh) | 14 | 从整数加法构造群，再只用公理解方程。 |
+| 3 | [整数、剩余类与循环群](https://ai4mathproject.github.io/brick_aa/?level=algebra-residues-1&lang=zh) | 23 | 比较整数直线与有限钟面上的生成和周期。 |
+| 4 | [置换与对称](https://ai4mathproject.github.io/brick_aa/?level=algebra-operations-1&lang=zh) | 8 | 把可逆变换写成函数，约定两个动作的复合顺序。 |
+| 5 | [二面体群：生成元、关系与中心](https://ai4mathproject.github.io/brick_aa/?level=algebra-dihedral-1&lang=zh) | 19 | 从顶点的像读出正规形，计算奇数边与偶数边多边形对称群的中心。 |
+| 6 | [群同态与群同构](https://ai4mathproject.github.io/brick_aa/?level=algebra-functions-3&lang=zh) | 30 | 确定生成元的像，检验关系，并用元素阶区别两个群。 |
+| 7 | [子群与陪集](https://ai4mathproject.github.io/brick_aa/?level=algebra-cyclic-7&lang=zh) | 13 | 用封闭性认证子群，找到陪集成员的见证。 |
+| 8 | [指数与拉格朗日定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-lagrange-1&lang=zh) | 15 | 从等大的陪集推得整除性，应用到元素阶与素数阶群。 |
+| 9 | [正规子群、核与商群](https://ai4mathproject.github.io/brick_aa/?level=algebra-conjugation-2&lang=zh) | 24 | 从失败的陪集乘法找出正规性的作用，构造一般商群。 |
+| 10 | [第一同构定理与循环群分类](https://ai4mathproject.github.io/brick_aa/?level=algebra-hom-6&lang=zh) | 23 | 用核与像描述商，再分类由一个元素生成的群。 |
+| 11 | [第二、第三同构定理与对应](https://ai4mathproject.github.io/brick_aa/?level=algebra-tower-1&lang=zh) | 15 | 识别限制投影、嵌套商，以及像和原像给出的子群对应。 |
+| 12 | [直积、半直积与分裂](https://ai4mathproject.github.io/brick_aa/?level=algebra-semidirect-1&lang=zh) | 20 | 从反射改变转向推导扭转乘法，再由截面重建一个群。 |
+| 13 | [群作用与轨道–稳定子](https://ai4mathproject.github.io/brick_aa/?level=algebra-actions-1&lang=zh) | 24 | 从移动一个点的见证构造稳定子陪集与轨道的双射。 |
+| 14 | [共轭类与有限作用计数](https://ai4mathproject.github.io/brick_aa/?level=algebra-counting-5&lang=zh) | 17 | 用不动点和双重计数计算旋转、反射下的染色轨道。 |
+| 15 | [Sylow 与小阶群](https://ai4mathproject.github.io/brick_aa/?level=algebra-finite-lemmas-6&lang=zh) | 25 | 用群作用、整除与同余推导子群的存在、共轭和计数结论。 |
 
-「本关参考」列出可以引用的已证定理，并链接到最初的证明。有限群计数章给出 Sylow 定理的整除与同余条件；共轭章进一步用到 Sylow 子群在共轭下构成同一家族。最后一关把这些条件用于十五阶群的 Sylow 5 子群。
+第一世界介绍参考解所用的 tactic，包括按方向改写、应用假设、拆分目标、构造和提取见证、有限分类与归纳。第二世界开始学习群公理。关卡链接和通关记录按永久 ID 保存，回到以前做过的题时可继续编辑原有草稿。
 
-## 本地运行
+课程用正方形推导二面体群的定义关系，并对任意正 n 边形（n ≥ 3）证明正规形以及中心的奇偶分类。半直积世界从反演作用导出乘法，并有内部半直积、截面、非分裂扩张和无限二面体群练习。有限群进阶采用明确的有限枚举和轨道计数条件，在各关题面和 Lean 假设中列出所使用的证书。
 
-安装 Node.js 24 或更新版本和 Git，执行以下命令，在浏览器打开 [本地游戏](http://127.0.0.1:4177/)。
+## 本地运行和维护
+
+需要 Node.js 24 或更新版本和 Git。首次构建获取并校验引擎指定的 Wasm 编译器和核心库，并预编译课程环境；再次构建复用按内容摘要存储的课程包。
 
 ```sh
 npm ci --ignore-scripts
 npm start
 ```
 
-## 编辑和验证
-
-课程入口在 [course/algebra/index.js](course/algebra/index.js)，各章包含中英文题面、提示、积木工具箱、通过及拒绝的证明样例。课程使用固定版本的 Lean4Bricks 引擎，构建时按 [引擎补丁](engine/brick_aa.patch) 接入本课的双语提示、课程地图和定理索引。教学内容与引擎的许可见 [NOTICE.md](NOTICE.md)。
+[本地入口](http://127.0.0.1:4177/) · [课程顺序](course/algebra/index.js) · [World 设计](COURSE_PLAN.zh.md)
 
 ```sh
 npm test
@@ -43,4 +45,4 @@ npm run test:wasm
 npm run build
 ```
 
-构建产物在 `dist/`。首次构建会获取并校验 Lean 的 Wasm 编译器和核心库。GitHub Actions 用同一份产物测试所有关卡，然后发布到 GitHub Pages。
+构建结果在 `dist/`。课程接入固定提交的 Lean4Bricks，使用上游的证明目标跟踪、积木分支视图、课程定理库以及预编译导入。GitHub Actions 检查同一个待发布目录中的全部参考解和错误样例，再发布到 Pages。

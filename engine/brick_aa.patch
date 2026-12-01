@@ -1,34 +1,28 @@
 diff --git a/main.js b/main.js
 --- a/main.js
 +++ b/main.js
-@@ -26,16 +26,18 @@
+@@ -37,7 +37,7 @@
    app.textContent = msg('正在载入课程…', 'Loading course…');
  }, 160);
  let resources;
 -for (const candidate of new Set([language, 'en'])) {
--  try { resources = await loadCourseLocale(candidate); break; }
--  catch (error) { console.warn('Course language unavailable:', candidate, error); }
-+if (levels.some(level => !level.courseText)) {
-+  for (const candidate of new Set([language, 'en'])) {
-+    try { resources = await loadCourseLocale(candidate); break; }
-+    catch (error) { console.warn('Course language unavailable:', candidate, error); }
-+  }
++for (const candidate of (levels.some(level => !level.courseText) ? new Set([language, 'en']) : [])) {
+   try { resources = await loadCourseLocale(candidate); break; }
+   catch (error) { console.warn('Course language unavailable:', candidate, error); }
  }
- clearTimeout(waiting);
+@@ -45,7 +45,7 @@
  app.removeAttribute('aria-busy');
  const playableLevels = levels.map(original => {
    const base = {...original, originalUrl:sourceByLevel.get(original.id)};
--  const level = resources ? localizeLevel(base, resources) : {...base, courseLocale:'zh'};
--  return {...level, gameTitle:level.courseTitle, requestedCourseLocale:language,
+-  const level = resources ? localizeLevel(base, resources) : base;
 +  const level = localizeLevel(base, resources, language);
-+  return {...level, gameTitle:level.courseTitle || base.gameTitle, requestedCourseLocale:language,
-     courseFallback:normalizeLanguage(level.courseLocale) !== language,
-     defaultHints:level.hints, hints:loadHintOverrides(level.id,language) ?? level.hints};
- });
+   const courseLocale = level.courseLocale || original.authoredCourse?.language || 'zh';
+   return {...level, courseLocale, gameTitle:level.courseTitle || original.gameTitle, requestedCourseLocale:language,
+     courseFallback:normalizeLanguage(courseLocale) !== language,
 diff --git a/i18n/courses/index.js b/i18n/courses/index.js
 --- a/i18n/courses/index.js
 +++ b/i18n/courses/index.js
-@@ -65,7 +65,13 @@
+@@ -69,7 +69,13 @@
    return prefix.slice(0, at > limit * .7 ? at : limit).trimEnd() + '…';
  }
  
@@ -39,75 +33,10 @@ diff --git a/i18n/courses/index.js b/i18n/courses/index.js
 +    return {...level, ...level.courseText[courseLocale], courseLocale, requestedCourseLocale:requestedLanguage,
 +      courseFallback:courseLocale !== requestedLanguage};
 +  }
-+  if (!resources) return {...level, courseLocale:'zh'};
-   const {structure, language:requested, en, translations, review} = resources;
-   const lesson = structure.levels[level.id];
-   if (!lesson) return level;
-diff --git a/i18n/ui-words.js b/i18n/ui-words.js
---- a/i18n/ui-words.js
-+++ b/i18n/ui-words.js
-@@ -19,7 +19,7 @@
-   '提示':'Hint', '提示 · 请看这里':'Hint · Look here', '提示 · 示例':'Hint · Example',
-   '自然数游戏':'Natural Number Game', '逻辑基础':'A Lean Intro to Logic',
-   '积木外观':'Block display', '只看积木':'Labels only', '积木和 Lean':'Labels + Lean', '只看 Lean':'Lean only',
--  '本关参考':'Level reference',
-+  '本关参考':'Level reference', '展开目标':'Unfold the goal', '逐点证明':'Prove pointwise', '整数推理':'Integer arithmetic', '代入等式':'Substitute an equality',
-   '本关匹配辅助':'Match help for this level', '跟随难度':'Use default difficulty',
-   '显示具体匹配':'Show concrete matches', '只显示待定参数':'Show metavariables only',
-   '难度与积木外观':'Difficulty and display', '默认难度':'Default difficulty',
-diff --git a/ui/application-choices.js b/ui/application-choices.js
---- a/ui/application-choices.js
-+++ b/ui/application-choices.js
-@@ -26,8 +26,11 @@
- 
- // Read display names from declarations already checked when the reference
- // catalog was built. Unknown syntax falls back to Lean's declaration query.
--function knownSchema(term) {
--  const decl = knownDeclarations.get(term?.replace(/^@/, ''));
-+function knownSchema(term, level) {
-+  const name = term?.replace(/^@/, '');
-+  const decl = level?.priorTheorems
-+    ? level.priorTheorems.find(fact => fact.name === name)?.declaration
-+    : knownDeclarations.get(name);
-   if (!decl) return null;
-   let text = decl.slice(term.replace(/^@/, '').length).trimStart();
-   const parameters = [];
-@@ -51,11 +54,11 @@
-   return text.startsWith(':') ? {term, type:decl, parameters} : null;
- }
- 
--export function applicationTemplate(block) {
-+export function applicationTemplate(block, level) {
-   const operation = applicationOperation(block);
-   if (!operation) return '';
-   const theorem = fixedTerm(block);
--  const schema = theorem ? knownSchema(theorem) : null;
-+  const schema = theorem ? knownSchema(theorem, level) : null;
-   const visible = schema?.parameters.filter(parameter => !parameter.implicit).map(p => '?' + p.name);
-   return theorem ? operation + ' ' + theorem + ' ' + (visible?.length ? visible.join(' ') : '?arg')
-     : operation + ' ' + ({apply:'?rule',refine:'?term',exact:'?proof'})[operation];
-@@ -149,10 +152,10 @@
-     const ready = spec.state === 'ready';
-     const term = chosenTerm();
-     schemaText.hidden = !hard;
--    schemaText.textContent = !hard ? '' : (spec.explicit && spec.selected) || applicationTemplate(spec.block);
-+    schemaText.textContent = !hard ? '' : (spec.explicit && spec.selected) || applicationTemplate(spec.block, spec.level);
-     query.hidden = hard && !term;
-     manual.hidden = !onManual || !hard;
--    query.disabled = pending || (!hard && !ready) || (hard && !knownSchema(term) && !ready);
-+    query.disabled = pending || (!hard && !ready) || (hard && !knownSchema(term, spec.level) && !ready);
-     query.setAttribute('aria-expanded',String(opened));
-     query.textContent = opened && !problem ? msg('收起','Collapse')
-       : problem ? msg('重新查询','Retry lookup') : hard ? msg('查看参数声明','Show parameters')
-@@ -194,7 +197,7 @@
-     const term = chosenTerm();
-     if (destroyed || pending || (!hard && spec.state !== 'ready') || (hard && !term)) return;
-     opened = true; problem = '';
--    if (hard && (schema = knownSchema(term))) { paint(); return; }
-+    if (hard && (schema = knownSchema(term, spec.level))) { paint(); return; }
-     const mine = generation;
-     abort?.abort(); abort = new AbortController();
-     pending = true; paint();
++  if (!resources) return level;
+   const {structure, language:requested, en, translations, review, editorial = {}} = resources;
+   const originalText = resources.sourceTranslations ?? translations;
+   const originalReview = resources.sourceReview ?? review;
 diff --git a/ui/application-matches.js b/ui/application-matches.js
 --- a/ui/application-matches.js
 +++ b/ui/application-matches.js
@@ -116,193 +45,97 @@ diff --git a/ui/application-matches.js b/ui/application-matches.js
  
  async function context(level,prefix,operation,selected,compile,signal) {
 -  const known = new Set([...core,...(inventory[level.id] || []).map(index=>facts[index].name)]);
-+  const available = level.priorTheorems ?? (inventory[level.id] || []).map(index => facts[index]);
-+  const known = new Set([...core, ...available.map(fact => fact.name)]);
++  const taught = level.referencePage?.theorems ?? (inventory[level.id] || []).map(i => facts[i]);
++  const known = new Set([...core, ...taught.map(f => f.name)]);
    const presets = new Set();
    for(const block of level.blocks || []) {
      if(!block.code.startsWith(operation+' ')) continue;
-@@ -136,7 +137,11 @@
+@@ -136,7 +137,9 @@
  function resultFor(diagnostics,row,tactic,schemas) {
    if(observationErrors(diagnostics,row).length) return null;
    const proofLog=diagnostics.find(d=>d.line===row.positions[0] && d.severity==='info' && d.message.includes('Try this:'));
 -  const expression=proofLog?.message.match(/(?:^|\n)\s*(?:\[apply\]\s*)?(?:exact|refine)\s+([\s\S]+)$/u)?.[1]?.trim();
 +  const suggestion = proofLog?.message.match(/Try this:\s*(?:\[apply\]\s*)?([\s\S]+)/u)?.[1]?.trim();
-+  // show_term may wrap its printed witness when it mentions an anonymous group
-+  // instance. Keep the actual probe in the player's original naming context.
-+  const unwrapped = suggestion?.match(/^\(expose_names;\s*([\s\S]+)\)$/u)?.[1] ?? suggestion;
-+  const expression = unwrapped?.match(/^(?:exact|refine)\s+([\s\S]+)$/u)?.[1]?.trim();
++  const visible = suggestion?.match(/^\(expose_names;\s*([\s\S]+)\)$/u)?.[1] ?? suggestion;
++  const expression = visible?.match(/^(?:exact|refine)\s+([\s\S]+)$/u)?.[1]?.trim();
    const state=diagnostics.find(d=>d.line===row.positions[1]&&d.severity==='info');
    if(!expression || !state) return null;
    const parts=words(expression);
 diff --git a/ui/game.js b/ui/game.js
 --- a/ui/game.js
 +++ b/ui/game.js
-@@ -557,7 +557,7 @@
-       };
-       const paintButton = () => {
-         const step = selectedStep();
--        code.textContent = step?.text ?? (app && mode === 'hard' ? applicationTemplate(item)
-+        code.textContent = step?.text ?? (app && mode === 'hard' ? applicationTemplate(item, level)
-           : easy && (app || baseStep()) ? msg('待选择已确认的实例','Choose a verified instance') : uiText('先填写参数'));
-         inlineCode.textContent = code.textContent;
-         paintDirection();
-@@ -628,7 +628,7 @@
-           payload.matchFrom = match?.from;
-           payload.matchTo = match?.to;
-           paintButton();
--        }, true, true, mode);
-+        }, true, true, mode, level.gameId === 'algebra' ? 'algebra-functions-2' : 'tutorial-5');
-         paletteMatches.push(control);
-         refreshMatches.push(updateMatches);
-         entry.append(control.node);
+@@ -52,6 +52,13 @@
+   $('[data-language]').value = activeLocale();
+   const catalog = buildCatalog(levels);
+   const lastVisits = new Map(Object.entries(saved.lastVisits || {}));
++  // Refile old chapter visits using the permanent lesson ID after a course reordering.
++  for (const id of [...lastVisits.values(), saved.current]) {
++    const visited = levels.find(item => item.id === id);
++    if (!visited) continue;
++    const key = courseId(visited) + '/' + visited.world;
++    if (!lastVisits.has(key) || id === saved.current) lastVisits.set(key, id);
++  }
+   const requested = new URLSearchParams(globalThis.location?.search || '');
+   const difficulties = restoreDifficulties(levels, saved);
+   const matchFilters = new Map(Object.entries(saved.matchFilters || {}));
 diff --git a/ui/reference/index.js b/ui/reference/index.js
 --- a/ui/reference/index.js
 +++ b/ui/reference/index.js
-@@ -1,3 +1,4 @@
-+import { theoremBinders } from '../theorem-binders.js';
- import { activeLocale } from '../../i18n/ui.js';
- import { loadCourseLocale } from '../../i18n/courses/index.js';
- import { renderNotesText } from '../../i18n/courses/notes.js';
-@@ -34,31 +35,17 @@
- 
- // Course context sometimes also describes global facts. Parse the theorem
- // binders for the initial context, and prefer live local declarations after a step.
--function binders(header = '') {
--  const source = header.replace(/^theorem\s+\S+\s*/u, '');
--  const rows = [];
--  let start = 0, depth = 0;
--  for (let i=0; i<source.length; i++) {
--    if (!depth && source[i] === ':') break;
--    if ('({['.includes(source[i])) {
--      if (!depth) start=i+1;
--      depth++;
--    } else if (')}]'.includes(source[i]) && depth && !--depth) rows.push(source.slice(start,i));
--  }
--  return rows;
--}
--
- export function levelReference(level, levels, goal, lang='en', resources) {
-   const game = level.gameId || 'nng';
-   return {
--    context: Array.isArray(goal?.context) ? goal.context : binders(level.theoremHeader),
--    theorems:(inventory[level.id] || []).map(i=>facts[i]),
-+    context: Array.isArray(goal?.context) ? goal.context : theoremBinders(level.theoremHeader),
-+    theorems:level.priorTheorems ?? (inventory[level.id] || []).map(i=>facts[i]),
-     definitions:(definitionsByLevel[level.id] || []).map(i=>{
-       const {id,signature}=types[i], def=definitions.get(id);
-       return { id, label:def.label, signature, origin:def.origins[game], doc:def.docs?.[game],
-         description:lang==='zh' ? def.zh : def.en };
-     }),
--    tactics:tacticsFor(level,lang,levels,resources?.structure.references[game].tactics),
-+    tactics:tacticsFor(level,lang,levels,resources?.structure.references[game]?.tactics),
-     examples:codeExamples,
-   };
- }
-@@ -127,7 +114,12 @@
-       });
-       input.addEventListener('input',()=>rows.forEach((row,i)=>{row.hidden=!model.theorems[i].signature.toLowerCase().includes(input.value.trim().toLowerCase());}));
-     } else if (active==='definitions') {
--      if (!model.definitions.length) body.append(el('p',defLabels[1]));
-+      if (level.librarySource) {
-+        const library = el('article');
-+        library.append(el('h3', zh ? '本关的 Lean 定义与引理' : 'Lean definitions and lemmas for this level'),
-+          el('pre', level.librarySource));
-+        body.append(library);
-+      } else if (!model.definitions.length) body.append(el('p',defLabels[1]));
-       for (const def of model.definitions) {
-         const row=el('article'), explanation=el('p',def.description);
-         explanation.lang=zh?'zh':'en';
-@@ -175,6 +167,7 @@
-   dialog.append(head,nav,body); doc.body.append(dialog);
+@@ -189,6 +189,7 @@
    if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
    close.focus();render();
-+  if (level.courseText) return;
    try {
++    if (level.courseText) return;
      resources=await loadCourseLocale(level.requestedCourseLocale || lang);
      if(dialog.isConnected) for(const row of body.querySelectorAll('[data-pending-rule-name]')) {
+       const {pendingRuleKind:kind,pendingRuleName:name}=row.dataset;
 diff --git a/ui/reference/tactics.js b/ui/reference/tactics.js
 --- a/ui/reference/tactics.js
 +++ b/ui/reference/tactics.js
-@@ -1,5 +1,9 @@
- // Practical summaries for the adapted tool box. Upstream TacticDoc is available separately.
- const descriptions = {
-+  change:['用按定义等价的表达式重写目标，可以借此展开核或陪集的成员条件。','Restate the goal by unfolding a definition, such as membership in a kernel or a coset.','change f x = 1'],
-+  funext:['把函数相等的目标化为对每个输入证明输出相等。','Reduce equality of functions to equality of their values at each input.','funext x'],
-+  omega:['用上下文中的自然数或整数等式、不等式和常数模数约束求证目标。','Prove a natural-number or integer arithmetic goal using equalities, inequalities and constant moduli in the context.','omega'],
-+  subst:['用已有等式给变量代值，并在条件和目标中替换它。','Use an equality to replace a variable throughout the hypotheses and the goal.','subst n₃'],
-   rfl:['用自反性完成两边已经相同的等式。','Close an equality whose two sides are already identical.','rfl'],
-   rw:['按等式或等价式改写；← 反转方向。','Rewrite using an equality or equivalence. Use ← for the reverse direction.','rw [h]'],
-   nth_rewrite:['只改写匹配的第 n 处。','Rewrite the n-th matching occurrence.','nth_rewrite 2 [h]'],
-diff --git a/ui/rewrite-choices.js b/ui/rewrite-choices.js
---- a/ui/rewrite-choices.js
-+++ b/ui/rewrite-choices.js
-@@ -68,7 +68,7 @@
+@@ -46,7 +46,7 @@
+       l.blocks.some(b=>b.code.split(' ')[0] === name));
+     if (level.courseLibrary) {
+       const entry = level.courseLibrary.tactics.get(name);
+-      return {name, ...entryMeaning(entry || {},lang), example:sample || entry?.example || name,
++      return {name, ...(entry ? entryMeaning(entry,lang) : {description:def?.[zh ? 0 : 1] || name}), example:sample || entry?.example || name,
+         firstAppearance:first?.id, origin:entry?.origin || first?.id};
+     }
+     return {name, description:def?.[zh ? 0 : 1] ?? name, example:sample || def?.[2] || name,
+diff --git a/i18n/ui-words.js b/i18n/ui-words.js
+--- a/i18n/ui-words.js
++++ b/i18n/ui-words.js
+@@ -1,6 +1,9 @@
+ // Keys here are studio chrome. Learner code, theorem names and authored prose
+ // are kept out of this dictionary and use their own data paths.
+ export const english = {
++  '引入并拆开':'Introduce and unpack', '展开目标':'Unfold the goal', '定义局部对象':'Name a local expression', '代入等式':'Substitute an equality',
++  '逐点证明':'Prove pointwise', '整数推理':'Integer arithmetic', '按条件分类':'Split on a condition',
++  '给分支命名':'Name branch evidence', '化简并提交':'Simplify using evidence', '展开定义':'Unfold a definition',
+   '本关难度':'Level difficulty', '简单':'Easy', '标准':'Standard', '困难':'Hard',
+   '积木设置':'Block settings', '只显示适用规则':'Matching rules only',
+   'Lean 积木工作室':'Lean Proof Studio', 'Lean 证明游戏':'Lean proof games', '课程':'Course', '世界':'World', '关卡':'Level',
+diff --git a/proof.js b/proof.js
+--- a/proof.js
++++ b/proof.js
+@@ -1,3 +1,4 @@
++import { withShortStackTrace } from './course/short-stack-trace.js';
+ import { msg } from './i18n/ui.js';
+ import { traceImport } from './runtime/trace-import.mjs';
  
- // A selection belongs to one rule, at one point in one proof. As soon as that
- // changes discard its old query result, even while the previous Wasm call runs.
--export function createMatchControl(doc, lookup, onChoice, onInstance, eager, toolbox = false, difficulty = 'easy') {
-+export function createMatchControl(doc, lookup, onChoice, onInstance, eager, toolbox = false, difficulty = 'easy', practiceLevel = 'tutorial-5') {
-   const node = doc.createElement('div');
-   node.className = 'rewrite-matches';
-   const label = doc.createElement('label');
-@@ -91,11 +91,13 @@
-     const help = doc.createElement('details'), summary = doc.createElement('summary');
-     summary.textContent = msg('rw 怎么用？', 'How does rw work?');
-     const sample = doc.createElement('p');
--    sample.textContent = msg('“新式 ← 原式”把结果写在左边。例如原目标中有 b + 0 和 c + 0，使用 add_zero 时可以选择 b ← b + 0 或 c ← c + 0。选择后放入积木，只改写选中的一处。', 'Read replacement ← original with the result on the left. If the goal contains b + 0 and c + 0, add_zero offers b ← b + 0 and c ← c + 0. Pick one and add the block to rewrite exactly that occurrence.');
-+    sample.textContent = practiceLevel === 'algebra-functions-2'
-+      ? msg('改写时选一条等式，再选择要替换的表达式。反向使用同一等式可以把替换倒过来。', 'Choose an equality and an occurrence to replace. Reverse the equality to make the substitution in the other direction.')
-+      : msg('“新式 ← 原式”把结果写在左边。例如原目标中有 b + 0 和 c + 0，使用 add_zero 时可以选择 b ← b + 0 或 c ← c + 0。选择后放入积木，只改写选中的一处。', 'Read replacement ← original with the result on the left. If the goal contains b + 0 and c + 0, add_zero offers b ← b + 0 and c ← c + 0. Pick one and add the block to rewrite exactly that occurrence.');
-     const link = doc.createElement('a');
-     const url = new URL(doc.URL);
--    url.searchParams.set('level','tutorial-5'); url.searchParams.set('mode','blocks');
--    link.href = url.href; link.textContent = msg('练习：选择加零的位置', 'Practice choosing where to rewrite');
-+    url.searchParams.set('level',practiceLevel); url.searchParams.set('mode','blocks');
-+    link.href = url.href; link.textContent = msg('练习改写', 'Practice rewriting');
-     help.append(summary, sample, link); node.append(help);
-   }
-   const automatic = difficulty === 'auto';
-diff --git a/ui/world-map.js b/ui/world-map.js
---- a/ui/world-map.js
-+++ b/ui/world-map.js
-@@ -31,7 +31,7 @@
-     const method = pair[2] === 'intro' ? '用证明项' : '用策略';
-     return [group, method + detail];
-   }
--  return mathWorlds[worldId] ?? ['其他世界', ''];
-+  return mathWorlds[worldId] ?? [level.courseTitle || '其他世界', level.worldDescription || ''];
- }
- 
- export function courseMapData({ catalog, levels, drafts, lastVisits, index }) {
-@@ -201,7 +201,8 @@
-   $('.world-map-head h2').textContent = t.map;
-   $('.world-map-caption h3').textContent = t.graph;
-   const origin = $('.world-map-caption a');
--  origin.textContent = t.source; origin.href = graph.source;
-+  if (graph.source) { origin.textContent = t.source; origin.href = graph.source; }
-+  else origin.hidden = true;
-   $('.world-map-key').textContent = t.hint;
-   nav.setAttribute('aria-label', t.graph);
-   $('.world-map-detail').setAttribute('aria-label', t.detail);
-diff --git a/ui/world-relations.js b/ui/world-relations.js
---- a/ui/world-relations.js
-+++ b/ui/world-relations.js
-@@ -3,6 +3,8 @@
-+import { algebraGraph } from '../course/algebra/map.js';
- // The edges are the published GameServer worlds.edges, after its transitive
- // reduction (2026-11-30). Keep this data local so the graph also works offline.
- export const worldGraphs = {
-+  algebra: algebraGraph,
-   nng: {
-     source: 'https://adam.math.hhu.de/api/data/leanprover-community/nng4/game',
-     width: 164,
-@@ -55,7 +57,8 @@
-   const introductions = new Map();
-   for (const world of worlds) {
-     for (const entry of world.entries) {
--      for (const rule of ruleIntroductions[entry.id] || []) {
-+      const proved = levels[entry.index].provedTheorem;
-+      for (const rule of proved ? [proved.name] : (ruleIntroductions[entry.id] ?? [])) {
-         if (!introductions.has(rule)) introductions.set(rule, []);
-         introductions.get(rule).push({ world, entry });
-       }
+@@ -74,6 +75,7 @@
+ export function makeProofChecker(compile) {
+   // Only open, kernel-backed intermediate states are replayed. A full Run
+   // always elaborates the entire theorem and checks its own axiom report.
++  const gradeWithTrace = withShortStackTrace(compile, proofDocument);
+   let cachedLevel;
+   const previews = new Map();
+   function remember(key, state) {
+@@ -90,7 +92,7 @@
+       && steps.join('\n') === body;
+     if (preview && traceable && previews.has(body)) return previews.get(body);
+     const doc = proofDocument(level, body, traceable ? steps : undefined);
+-    const result = await compile(doc.source, {
++    const result = await gradeWithTrace(level, body, traceable ? steps : undefined, doc, {
+       onProgress, levelId: level.id, trustedPreludeLength: level.prelude.length,
+     });
+     const messages = result.diagnostics || [];

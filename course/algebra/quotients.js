@@ -150,6 +150,7 @@ const hom = algebraWorld({
       invalid: ['exact hm x (x⁻¹)'],
     },
     {
+      packFull: true,
       title: ['用子群判别法检验核', 'Apply the subgroup test to the kernel'],
       intro: ['用子群判别法证明核是子群。先在核里找一个元素，再检验两个核元素的商仍在核里。',
         'Use the subgroup test on the kernel. Exhibit a member, then show that dividing two members gives another.'],
@@ -177,6 +178,7 @@ const hom = algebraWorld({
       invalid: ['exact hn'],
     },
     {
+      packFull: true,
       title: ['何时有相同的像？', 'When do two elements have the same image?'],
       intro: ['把 a 和 b 之间的差写成 a⁻¹ * b。证明差在核里，恰好等价于 a 和 b 的像相同。',
         'Measure the difference between a and b by a⁻¹ * b. Prove that this difference belongs to the kernel exactly when the images of a and b agree.'],

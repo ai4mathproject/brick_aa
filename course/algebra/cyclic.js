@@ -1,16 +1,20 @@
 import { algebraWorld } from './lesson.js';
 import { groupPrelude, subgroupSetDefinition } from './theory.js';
 
-const powersAndTurns = groupPrelude + `
-
-def gpow {G : Type} [Group G] (g : G) : Nat → G
+export const gpowDefinition = `def gpow {G : Type} [Group G] (g : G) : Nat → G
   | 0 => 1
-  | n + 1 => gpow g n * g
+  | n + 1 => gpow g n * g`;
+
+export const powerPredicates = `${gpowDefinition}
 
 def InPowers {G : Type} [Group G] (g x : G) : Prop := ∃ n : Nat, gpow g n = x
 
 def HasOrder {G : Type} [Group G] (g : G) (d : Nat) : Prop :=
-  0 < d ∧ gpow g d = 1 ∧ ∀ k : Fin d, 0 < k.val → gpow g k.val ≠ 1
+  0 < d ∧ gpow g d = 1 ∧ ∀ k : Fin d, 0 < k.val → gpow g k.val ≠ 1`;
+
+export const powersAndTurns = groupPrelude + `
+
+${powerPredicates}
 
 ${subgroupSetDefinition}
 
@@ -135,6 +139,7 @@ export const cyclicLevels = algebraWorld({
     },
     {
       name: 'halfCases',
+      packFull: true,
       title: ['半转的幂会落在哪里？', 'Which rotations can a half-turn reach?'],
       intro: ['从原位开始，每多做一次半转，就在原位和半转之间切换。对次数归纳，把这个观察推广到所有自然数次幂。',
         'Beginning at the identity, each additional half-turn toggles between still and half. Use induction on the exponent to account for every natural power.'],
@@ -162,6 +167,7 @@ export const cyclicLevels = algebraWorld({
     },
     {
       number: 8,
+      packFull: true,
       title: ['认证一个真子群', 'Certify a proper subgroup'],
       intro: ['把 half 的自然数次幂收成集合。证明它包含单位元、对乘法和取逆封闭，再证明 quarter 落在集合之外。',
         'Collect the natural powers of half. Prove that they contain the identity, are closed under products and inverses, and leave out quarter.'],

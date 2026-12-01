@@ -3,3 +3,4 @@ dist/
 .static-build-*/
 .DS_Store
 .build-*/
+.course-pack-cache/

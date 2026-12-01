@@ -26,12 +26,14 @@ theorem doubleInv {G : Type} [Group G] (a : G) : (a⁻¹)⁻¹ = a := by
     (a⁻¹)⁻¹ = (a⁻¹)⁻¹ * (a⁻¹ * a) := by rw [inv_mul, mul_one]
     _ = a := by rw [← mul_assoc, inv_mul, one_mul]`;
 
-export const homPrelude = groupPrelude + `
+export const homDefinitions = `
 
 def PreservesMul {G K : Type} [Group G] [Group K] (f : G → K) : Prop :=
   ∀ a b, f (a * b) = f a * f b
 
 def Kernel {G K : Type} [Group K] (f : G → K) (x : G) : Prop := f x = 1`;
+
+export const homPrelude = groupPrelude + homDefinitions;
 
 export const actionPrelude = groupPrelude + `
 

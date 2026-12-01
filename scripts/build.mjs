@@ -1,5 +1,7 @@
+import {buildCoursePacks} from './course-packs.mjs';
+import {levels} from '../course/levels.js';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rename, rm } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -22,11 +24,9 @@ try {
   execFileSync('git', ['apply', '--directory=' + relative(root, site), 'engine/brick_aa.patch'],
     {cwd:root, stdio:'inherit'});
 
-  // All algebra environments compile directly from source. Keep the empty
-  // optional-pack manifest so the browser never requests legacy course packs.
   const packs = join(site, 'packs');
-  for (const name of await readdir(packs)) await rm(join(packs, name));
-  await writeFile(join(packs, 'catalog.mjs'), 'export const catalog = { packs: [] };\n');
+  await rm(packs, {recursive:true, force:true});
+  await buildCoursePacks(levels, engine, join(root, '.course-pack-cache'), packs);
   await rm(join(site, 'i18n/courses/README.md'), {force:true});
   await cp(join(root, 'NOTICE.md'), join(site, 'NOTICE.md'));
 

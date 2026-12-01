@@ -30,4 +30,4 @@ const server = createServer(async (req, res) => {
     if (!res.headersSent) res.writeHead(error instanceof URIError ? 400 : error.code === 'ENOENT' ? 404 : 500).end();
   }
 });
-server.listen(port, '127.0.0.1', () => console.log('Abstract Algebra I & II http://127.0.0.1:' + server.address().port + '/'));
+server.listen(port, '127.0.0.1', () => console.log('Abstract Algebra http://127.0.0.1:' + server.address().port + '/'));
