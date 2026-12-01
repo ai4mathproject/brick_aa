@@ -10,19 +10,22 @@ import { courseMapData } from '../dist/ui/world-map.js';
 import { worldGraphs } from '../dist/ui/world-relations.js';
 
 const byId = new Map(levels.map(l => [l.id,l]));
+const previousRelease = {
+  functions:8, operations:5, group:6, cyclic:8, cosets:7, fibers:7,
+  hom:8, isomorphism:8, actions:7, counting:10,
+};
 const route = [
-  ['functions',8], ['operations',5], ['group',6], ['cyclic',8], ['cosets',7],
-  ['fibers',7], ['hom',8], ['isomorphism',8], ['actions',7], ['counting',10],
+  ['functions',8], ['operations',5], ['group',6], ['cyclic',9], ['cosets',7],
+  ['lagrange',10], ['fibers',7], ['hom',8], ['isomorphism',9], ['actions',7],
+  ['orbit',8], ['counting',10], ['conjugation',9],
 ];
-const originalCounts = {fibers:5,operations:5,group:6,cosets:7,hom:8,actions:7,counting:8};
 
-test('every original deep link and all three expanded chapters belong to one algebra game', () => {
+test('all 74 previously published level links still identify an exercise in this course', () => {
   assert.equal(byId.size, levels.length);
   assert.ok(levels.every(l => l.gameId === 'algebra'));
-  for (const [world,count] of Object.entries(originalCounts)) {
+  for (const [world,count] of Object.entries(previousRelease)) {
     for (let i=1; i<=count; i++) assert.ok(byId.has('algebra-' + world + '-' + i));
   }
-  for (const world of ['functions','cyclic','isomorphism']) assert.ok(byId.has('algebra-' + world + '-1'));
   assert.equal(levels[0].id, 'algebra-functions-1');
 });
 
@@ -38,9 +41,14 @@ test('all worlds and routes rendered by the course map point to existing levels'
     assert.ok(worlds.has(from) && worlds.has(to), from + ' → ' + to);
     assert.ok(worldGraphs.algebra.nodes[from][1] < worldGraphs.algebra.nodes[to][1]);
   }
-  for (const world of map.worlds) for (const entry of world.entries) {
+  const entries = new Map(map.worlds.flatMap(world => world.entries.map(entry => [entry.id, entry])));
+  for (const entry of entries.values()) {
     for (const ref of entry.references) assert.ok(byId.has(ref.id));
   }
+  const refersTo = (levelId, origin) => entries.get(levelId).references.some(ref => ref.id === origin);
+  assert.ok(refersTo('algebra-lagrange-4', 'algebra-cosets-6'));
+  assert.ok(refersTo('algebra-isomorphism-4', 'algebra-isomorphism-9'));
+  assert.ok(refersTo('algebra-conjugation-9', 'algebra-counting-6'));
 });
 
 test('every authored proof has bilingual instructions, guided bricks and a core-only Lean environment', () => {
@@ -63,6 +71,15 @@ test('every authored proof has bilingual instructions, guided bricks and a core-
     const reference = levelReference(l,levels,undefined,'en');
     for (const fact of reference.theorems) {
       assert.ok(byId.has(fact.origin) && byId.get(fact.origin) !== l, l.id + ' cites ' + fact.origin);
+    }
+  }
+});
+
+test('every authored solution fits in fewer than twenty nonblank proof lines', () => {
+  for (const level of levels) {
+    for (const source of level.fixtures.valid) {
+      const lines = source.split('\n').filter(line => line.trim());
+      assert.ok(lines.length > 0 && lines.length < 20, level.id + ' uses ' + lines.length + ' lines');
     }
   }
 });

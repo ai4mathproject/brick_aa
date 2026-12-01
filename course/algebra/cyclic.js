@@ -1,5 +1,5 @@
 import { algebraWorld } from './lesson.js';
-import { groupPrelude } from './theory.js';
+import { groupPrelude, subgroupSetDefinition } from './theory.js';
 
 const powersAndTurns = groupPrelude + `
 
@@ -12,8 +12,7 @@ def InPowers {G : Type} [Group G] (g x : G) : Prop := ∃ n : Nat, gpow g n = x
 def HasOrder {G : Type} [Group G] (g : G) (d : Nat) : Prop :=
   0 < d ∧ gpow g d = 1 ∧ ∀ k : Fin d, 0 < k.val → gpow g k.val ≠ 1
 
-def IsSubgroupSet {G : Type} [Group G] (S : G → Prop) : Prop :=
-  S 1 ∧ (∀ x y, S x → S y → S (x * y)) ∧ (∀ x, S x → S x⁻¹)
+${subgroupSetDefinition}
 
 inductive Turn where
   | still | quarter | half | back
@@ -151,19 +150,34 @@ export const cyclicLevels = algebraWorld({
       invalid: ['apply Nat.rec\nexact Or.inr rfl'],
     },
     {
+      number: 9, name: 'halfPowersInv',
+      title: ['半转的幂取逆后还在集合里吗？', 'Do inverses stay among the powers of half?'],
+      intro: ['x 是半转的某个幂。先找出指数，再利用刚证明的 halfCases 判断 x 的逆需要转几次。','Suppose x is a power of the half-turn. Recover its exponent, then use halfCases to find a power representing its inverse.'],
+      hint: ['拿到 x = still 或 x = half 后，在每个分支分别选指数 0 或 1。','Once you know whether x is still or half, choose exponent zero or one in the corresponding branch.'],
+      takeaway: ['这就单独证明了取逆封闭。下一关把它和单位元、乘积封闭放在一起，再找一个遗漏的旋转。','You have proved inverse closure. Combine it with the identity and product conditions, then find a missing rotation.'],
+      binders: '', goal: '∀ x, InPowers Turn.half x → InPowers Turn.half x⁻¹',
+      steps: ['intro x hx', 'obtain ⟨n, hn⟩ := hx', 'rcases halfCases n with h | h',
+        'rw [← hn, h]', 'exact ⟨0, rfl⟩', 'rw [← hn, h]', 'exact ⟨1, rfl⟩'],
+      options: { exact: ['⟨1, rfl⟩', 'hx'], rw: ['hn'] }, invalid: ['intro x hx\nexact hx'],
+    },
+    {
+      number: 8,
       title: ['认证一个真子群', 'Certify a proper subgroup'],
       intro: ['把 half 的自然数次幂收成集合。证明它包含单位元、对乘法和取逆封闭，再证明 quarter 落在集合之外。',
         'Collect the natural powers of half. Prove that they contain the identity, are closed under products and inverses, and leave out quarter.'],
-      hint: ['用指数 0 和 powerProduct 完成前两个子群条件。用 halfCases 列出成员的两种可能，各自的逆仍能给出指数。最后对假想的 quarter 的指数使用同一分类。',
-        'Use exponent 0 and powerProduct for the first two subgroup conditions. Apply halfCases to the exponent of a member, then give a power for its inverse in each case. Apply the same classification to a purported exponent for quarter.'],
+      hint: ['用指数 0、powerProduct 和 halfPowersInv 填好三个子群条件。若 quarter 是第 n 次幂，halfCases n 允许哪些值？',
+        'Use exponent zero, powerProduct and halfPowersInv for the subgroup conditions. If quarter were the nth power, which values would halfCases n allow?'],
       takeaway: ['半转生成的循环子群只有两个元素，四分之一转在它之外。接下来可以用群中的元素平移这个子群来构造陪集。',
         'The half-turn generates a cyclic subgroup of two elements, with the quarter-turn outside it. Translating this subgroup by a group element produces a coset.'],
       binders: '', goal: 'IsSubgroupSet (InPowers Turn.half) ∧ ¬ InPowers Turn.half Turn.quarter',
-      steps: ['constructor', 'refine ⟨⟨0, rfl⟩, powerProduct Turn.half, ?_⟩',
+      steps: ['constructor', 'exact ⟨⟨0, rfl⟩, powerProduct Turn.half, halfPowersInv⟩',
+        'intro hx', 'obtain ⟨n, hn⟩ := hx', 'have positions := halfCases n', 'rw [hn] at positions',
+        'exact (by decide : ¬ (Turn.quarter = 1 ∨ Turn.quarter = Turn.half)) positions'],
+      alternatives: [['constructor', 'refine ⟨⟨0, rfl⟩, powerProduct Turn.half, ?_⟩',
         'intro x hx', 'obtain ⟨n, hn⟩ := hx', 'rcases halfCases n with h | h',
         'rw [← hn, h]', 'exact ⟨0, rfl⟩', 'rw [← hn, h]', 'exact ⟨1, rfl⟩',
         'intro hx', 'obtain ⟨n, hn⟩ := hx', 'have positions := halfCases n', 'rw [hn] at positions',
-        'exact (by decide : ¬ (Turn.quarter = 1 ∨ Turn.quarter = Turn.half)) positions'],
+        'exact (by decide : ¬ (Turn.quarter = 1 ∨ Turn.quarter = Turn.half)) positions']],
       options: {exact: ['⟨2, rfl⟩'], refine: ['⟨⟨1, rfl⟩, powerProduct Turn.half, ?_⟩']},
       invalid: ['constructor\nrefine ⟨⟨1, rfl⟩, powerProduct Turn.half, ?_⟩'],
     },

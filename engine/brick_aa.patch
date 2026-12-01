@@ -287,32 +287,16 @@ diff --git a/ui/world-map.js b/ui/world-map.js
 diff --git a/ui/world-relations.js b/ui/world-relations.js
 --- a/ui/world-relations.js
 +++ b/ui/world-relations.js
-@@ -3,6 +3,24 @@
+@@ -3,6 +3,8 @@
++import { algebraGraph } from '../course/algebra/map.js';
  // The edges are the published GameServer worlds.edges, after its transitive
  // reduction (2026-11-30). Keep this data local so the graph also works offline.
  export const worldGraphs = {
-+  // Dependencies of the combined MAT211/MAT205 adaptation.
-+  algebra: {
-+    width: 172,
-+    nodes: {
-+      'algebra-functions': [240, 0], 'algebra-operations': [354, 1],
-+      'algebra-group': [354, 2], 'algebra-cyclic': [354, 3],
-+      'algebra-fibers': [126, 4], 'algebra-cosets': [354, 4],
-+      'algebra-hom': [126, 5], 'algebra-actions': [354, 5],
-+      'algebra-isomorphism': [126, 6], 'algebra-counting': [354, 6],
-+    },
-+    edges: [
-+      ['algebra-functions', 'algebra-operations'], ['algebra-functions', 'algebra-fibers', 'left'],
-+      ['algebra-operations', 'algebra-group'], ['algebra-group', 'algebra-cyclic'],
-+      ['algebra-cyclic', 'algebra-cosets'], ['algebra-cosets', 'algebra-hom'],
-+      ['algebra-fibers', 'algebra-hom'], ['algebra-hom', 'algebra-isomorphism'],
-+      ['algebra-cosets', 'algebra-actions'], ['algebra-actions', 'algebra-counting'],
-+    ],
-+  },
++  algebra: algebraGraph,
    nng: {
      source: 'https://adam.math.hhu.de/api/data/leanprover-community/nng4/game',
      width: 164,
-@@ -55,7 +73,8 @@
+@@ -55,7 +57,8 @@
    const introductions = new Map();
    for (const world of worlds) {
      for (const entry of world.entries) {

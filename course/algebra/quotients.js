@@ -68,6 +68,7 @@ const cosets = algebraWorld({
       invalid: ['obtain ⟨k, hk, he⟩ := hx\nexact ⟨k, hk, he⟩'],
     },
     {
+      name: 'cosetAfterShift',
       title: ['证明两个陪集相等', 'Prove that the cosets coincide'],
       intro: ['上一关给出了一个包含方向。若 S 还对逆封闭，证明把代表 g 换成 g * h 后陪集完全相同。',
         'One containment is already available. If S is also closed under inverses, prove that changing g to g * h gives exactly the same coset.'],

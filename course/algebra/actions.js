@@ -82,6 +82,7 @@ const actions = algebraWorld({
       options: { rw: ['← mul_assoc', 'inv_mul', 'central z'] },
     },
     {
+      name: 'destination_iff_stabilizer',
       title: ['稳定子的陪集刻画落点', 'Stabilizer cosets characterize destinations'],
       intro: ['我们已经证明，从相同落点可以得到一个稳定子元素。现在证明两个群元素把 x 移到同一点，当且仅当它们相差一个稳定子元素。',
         'You have one direction of the criterion. Prove that two elements take x to the same point exactly when their relative displacement belongs to the stabilizer.'],
@@ -101,7 +102,7 @@ const actions = algebraWorld({
 
 // The two motions are the identity and reflection across the symmetry axis of an
 // isosceles triangle. All lists below are complete enumerations without multiplicity.
-const trianglePrelude = actionPrelude + `
+export const trianglePrelude = actionPrelude + `
 
 inductive Motion where
   | stay | flip
@@ -147,7 +148,7 @@ def stabilizerOf (x : Vertex) : List Motion :=
 
 // Label the vertices modulo three. The pair (i, flip) acts by x ↦ i ± x,
 // so the group law below follows by composing the two affine maps.
-const sixSymmetries = groupPrelude + `
+export const triangleSymmetryDefinition = `
 
 abbrev TriangleSym := Fin 3 × Bool
 
@@ -191,6 +192,8 @@ def classOf (x : TriangleSym) : List TriangleSym :=
 
 def coverClasses (r s : TriangleSym) : Bool :=
   allSym.all (fun g => (classOf 1 ++ classOf r ++ classOf s).contains g)`;
+
+export const sixSymmetries = groupPrelude + triangleSymmetryDefinition;
 
 const subgroupChecks = sixSymmetries + `
 
@@ -359,4 +362,5 @@ const counting = algebraWorld({
   ],
 });
 
+export { actions as actionLessons, counting as countingLevels };
 export const actionLevels = [...actions, ...counting];

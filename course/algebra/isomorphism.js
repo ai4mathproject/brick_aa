@@ -57,7 +57,10 @@ def firstSwitch (p : Bool × Bool) : Bool := p.1
 theorem firstSwitchMul : PreservesMul firstSwitch := by intro a b; rfl
 
 abbrev switchClass (p : Bool × Bool) :=
-  Quotient.mk (kernelClasses firstSwitch firstSwitchMul) p`;
+  Quotient.mk (kernelClasses firstSwitch firstSwitchMul) p
+
+theorem switchClassIff (p q : Bool × Bool) : switchClass p = switchClass q ↔ p.1 = q.1 :=
+  sameKernelClass firstSwitch firstSwitchMul p q`;
 
 export const isomorphismLevels = algebraWorld({
   id: 'algebra-isomorphism', title: ['第一同构定理', 'The first isomorphism theorem'],
@@ -109,6 +112,20 @@ export const isomorphismLevels = algebraWorld({
       invalid: ['exact ⟨imagePoint f, fun _ => rfl⟩'],
     },
     {
+      number: 9, name: 'sameKernelClass',
+      title: ['用输出判别两个核陪集', 'Recognize equal kernel cosets by their outputs'],
+      intro: ['给定两个代表元 a、b。把商类的等式翻译成 f a 与 f b 的等式，再证明可以反向翻译。',
+        'Take representatives a and b. Translate equality of their quotient classes into an equation between f a and f b, then prove the converse.'],
+      hint: ['Quotient.exact 取出代表元的关系，Quotient.sound 把关系变回类等式。用 kernelFiber 连接这个关系与像相等。','Quotient.exact recovers the relation on representatives, and Quotient.sound turns it back into equality of classes. Use kernelFiber to relate it to equality of images.'],
+      takeaway: ['现在可以直接比较输出，判定两个代表元是否给出同一个核陪集。','Equality of outputs is now a test for equality of kernel cosets.'],
+      binders: groupMap + ' (a b : G)',
+      goal: 'Quotient.mk (kernelClasses f hm) a = Quotient.mk _ b ↔ f a = f b',
+      steps: ['constructor', 'intro e', 'exact (kernelFiber f hm a b).mp (Quotient.exact e)',
+        'intro h', 'apply Quotient.sound', 'exact (kernelFiber f hm a b).mpr h'],
+      options: { exact: ['e', 'h'], apply: ['Quotient.exact'] }, invalid: ['constructor\nintro e\nexact e'],
+    },
+    {
+      number: 4,
       title: ['相同的像只来自一个商类', 'Equal images come from one quotient class'],
       intro: ['若 F 在两个核陪集上取值相同，证明这两个类相等。想一想等式在代表元上说了什么。',
         'Suppose F takes the same value on two kernel cosets. Show the cosets are equal by interpreting that equation on representatives.'],
@@ -118,11 +135,14 @@ export const isomorphismLevels = algebraWorld({
         'Quotienting by the kernel identifies exactly the inputs that collided. The resulting map is injective.'],
       name: 'imageFactorInj', binders: factor, goal: 'Function.Injective F',
       steps: ['intro p q', 'refine Quotient.inductionOn₂ p q ?_', 'intro a b h', 'rw [hf, hf] at h',
-        'apply Quotient.sound', 'apply (kernelFiber f hm a b).mpr', 'exact congrArg Subtype.val h'],
+        'apply (sameKernelClass f hm a b).mpr', 'exact congrArg Subtype.val h'],
+      alternatives: [['intro p q', 'refine Quotient.inductionOn₂ p q ?_', 'intro a b h', 'rw [hf, hf] at h',
+        'apply Quotient.sound', 'apply (kernelFiber f hm a b).mpr', 'exact congrArg Subtype.val h']],
       options: { apply: ['Quotient.exact'], exact: ['h'] },
       invalid: ['intro p q h\nexact h'],
     },
     {
+      number: 5,
       title: ['为像元素找一个商类', 'Find a quotient class over an image element'],
       intro: ['给定像中的 y，找一个陪集被 F 送到 y。y 本身保存了所需原像的线索。',
         'Given y in the image, find a coset that F sends to y. The image element itself carries the evidence you need.'],
@@ -137,6 +157,7 @@ export const isomorphismLevels = algebraWorld({
       invalid: ['intro y\nobtain ⟨x, hx⟩ := y.property\nexact ⟨x, hx⟩'],
     },
     {
+      number: 6,
       title: ['两种乘积相容', 'Match the two products'],
       intro: ['左侧先乘陪集再取像，右侧先取像再用 imageProduct 做乘法。验证得到同一个像元素。',
         'On the left, multiply two cosets and then take their image. On the right, take images first and use imageProduct. Show that these give the same element of the image.'],
@@ -152,6 +173,7 @@ export const isomorphismLevels = algebraWorld({
       options: { exact: ['hm b a', 'hf (a * b)'] }, invalid: ['rfl'],
     },
     {
+      number: 7,
       title: ['组装第一同构定理', 'Assemble the first isomorphism theorem'],
       intro: ['证明 G 对核的商与 f 的像同构。选出标准映射，把它是单射、满射和保持乘法的三份证明装入 IsMultiplicativeIso。',
         'Prove that the quotient of G by the kernel is isomorphic to the image of f. Choose the canonical map and assemble its injectivity, surjectivity and product law into IsMultiplicativeIso.'],
@@ -166,19 +188,23 @@ export const isomorphismLevels = algebraWorld({
       invalid: ['obtain ⟨F, hf⟩ := imageFactorExists f hm\nexact ⟨F, hf, hf⟩'],
     },
     {
+      number: 8,
       title: ['两个开关留下几个商类？', 'How many classes survive two switches?'],
       intro: ['双开关群按位异或，firstSwitch 只读取第一个开关。为它的核陪集选两个代表，证明每个状态落入其一，并验证两个代表的类确实不同。',
         'Two switches form a group under bitwise XOR. The homomorphism firstSwitch reads the first switch. Show that two chosen representatives cover all kernel cosets and give distinct classes.'],
-      hint: ['按第一个开关的值分类。要建立类相等，可用 Quotient.sound；反过来，Quotient.exact 从类相等取出核关系。',
-        'Split on the first switch. Quotient.sound establishes equality of classes from a kernel relation. In the reverse direction, Quotient.exact recovers that relation from equality.'],
+      hint: ['按第一个开关的值分类。switchClassIff 是 sameKernelClass 在本例中的写法。选用它的正向或反向，把开关值与商类等式联系起来。',
+        'Split on the first switch. The earlier sameKernelClass criterion specializes to switchClassIff. Choose its forward or backward direction to pass between classes and switch values.'],
       takeaway: ['四个开关状态形成两个核陪集，分别对应输出 false 和 true。两个输出按异或相乘，这给出了第一同构定理的一个四阶算例。',
         'The four switch states form two kernel cosets, one for false and one for true. The outputs combine by XOR, giving a four-element example of the first isomorphism theorem.'],
       prelude: switches, binders: '', goal: '(∀ p, switchClass p = switchClass (false, false) ∨ switchClass p = switchClass (true, false)) ∧ switchClass (false, false) ≠ switchClass (true, false)',
-      steps: ['constructor', 'intro p', 'cases h : p.1', 'left', 'apply Quotient.sound',
+      steps: ['constructor', 'intro p', 'cases h : p.1',
+        'exact Or.inl ((switchClassIff p _).mpr h)', 'exact Or.inr ((switchClassIff p _).mpr h)',
+        'intro e', 'have conflict := (switchClassIff _ _).mp e', 'exact (by decide : false ≠ true) conflict'],
+      alternatives: [['constructor', 'intro p', 'cases h : p.1', 'left', 'apply Quotient.sound',
         'exact (kernelFiber firstSwitch firstSwitchMul p (false, false)).mpr h', 'right', 'apply Quotient.sound',
         'exact (kernelFiber firstSwitch firstSwitchMul p (true, false)).mpr h', 'intro e',
         'have impossible := (kernelFiber firstSwitch firstSwitchMul (false, false) (true, false)).mp (Quotient.exact e)',
-        'exact (by decide : false ≠ true) impossible'],
+        'exact (by decide : false ≠ true) impossible']],
       options: { cases: ['h : p.2'], exact: ['rfl', 'e'], apply: ['Quotient.exact'] },
       invalid: ['constructor\nintro p\nleft\nrfl'],
     },
