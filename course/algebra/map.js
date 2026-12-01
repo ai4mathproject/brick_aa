@@ -1,5 +1,4 @@
-// Board coordinates are [horizontal position, prerequisite layer]. Stable
-// teaching-world keys are independent of the permanent URL of an exercise.
+// Board coordinates are [horizontal position, prerequisite layer].
 export const worlds = [
   ['tools','证明入门：先学积木','First proofs and tactics','从读目标开始，练习改写、分类、证据和归纳。','Read a goal, then practice rewriting, cases, witnesses and induction.',240,0],
   ['group','群公理与群方程','Group laws and equations','从整数加法构造群，再只用公理解方程。','Build the integer group and solve equations from the laws.',240,1],

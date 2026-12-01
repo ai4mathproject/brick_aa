@@ -49,7 +49,6 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
     const levelId = id + '-' + (lesson.number ?? index + 1);
     const signature = [lesson.binders, ':', lesson.goal].filter(Boolean).join(' ');
     const body = lesson.steps.join('\n');
-    const alternatives = lesson.alternatives ?? [];
     const librarySource = [prelude, afterUses, lesson.prelude].filter(Boolean).join('\n\n');
     const stepHints = lesson.steps.map((step, n) => ({
       trigger: 'help', anchor: 'toolbox', kind: 'example',
@@ -76,9 +75,9 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
     const level = {
       id: levelId, gameId: 'algebra', gameTitle: courseTitle[0], world: title[0],
       courseText, ...courseText.zh, courseLocale: 'zh', context: theoremBinders(theoremHeader),
-      statement: lesson.goal, theoremHeader, blocks: palette([...lesson.steps, ...alternatives.flat()], lesson.options),
+      statement: lesson.goal, theoremHeader, blocks: palette(lesson.steps, lesson.options),
       prelude:levelPrelude, packPrelude: lesson.prelude || lesson.packFull ? levelPrelude : imported,
-      fixtures: {valid: [body, ...alternatives.map(lines => lines.join('\n'))], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
+      fixtures: {valid: [body], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
       priorTheorems: [...uses, ...chapterFacts], librarySource, provedTheorem,
     };
     if (provedTheorem) chapterFacts.push(provedTheorem);

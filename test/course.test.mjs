@@ -13,17 +13,12 @@ import {courseMapData} from '../dist/ui/world-map.js';
 const course=catalog[0].authoredCourse;
 const levels=attachCourseLibrary(catalog,course.library,course.id);
 const byId = new Map(levels.map(l => [l.id,l]));
-const legacy = {functions:8,operations:5,group:6,cyclic:9,cosets:7,lagrange:10,fibers:7,hom:8,
-  isomorphism:9,actions:7,orbit:8,counting:10,conjugation:9};
-test('all 103 previously published IDs and drafts remain usable after moving worlds',()=>{
-  assert.equal(byId.size, levels.length);
-  for (const [name,n] of Object.entries(legacy)) for(let i=1;i<=n;i++) {
-    const l=byId.get('algebra-'+name+'-'+i);
-    assert.ok(l,name+' '+i);
-    const saved=restoreDraft({source:l.fixtures.valid[0],passed:true},l);
-    assert.ok(saved.passed);
-    assert.equal(serializeSteps(saved.steps),l.fixtures.valid[0]);
-  }
+test('all current lessons have unique IDs and save the learner’s current proof',()=>{
+  assert.equal(byId.size,levels.length);
+  const lesson=levels[0], source=lesson.fixtures.valid[0];
+  const saved=restoreDraft({source,passed:true},lesson);
+  assert.ok(saved.passed);
+  assert.equal(serializeSteps(saved.steps),source);
 });
 test('new games start with tactics; every tactic in a later canonical proof was used in the opening world',()=>{
   assert.equal(levels[0].id,'algebra-tools-1');

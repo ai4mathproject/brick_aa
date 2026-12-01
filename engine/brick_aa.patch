@@ -61,23 +61,6 @@ diff --git a/ui/application-matches.js b/ui/application-matches.js
    const state=diagnostics.find(d=>d.line===row.positions[1]&&d.severity==='info');
    if(!expression || !state) return null;
    const parts=words(expression);
-diff --git a/ui/game.js b/ui/game.js
---- a/ui/game.js
-+++ b/ui/game.js
-@@ -52,6 +52,13 @@
-   $('[data-language]').value = activeLocale();
-   const catalog = buildCatalog(levels);
-   const lastVisits = new Map(Object.entries(saved.lastVisits || {}));
-+  // Refile old chapter visits using the permanent lesson ID after a course reordering.
-+  for (const id of [...lastVisits.values(), saved.current]) {
-+    const visited = levels.find(item => item.id === id);
-+    if (!visited) continue;
-+    const key = courseId(visited) + '/' + visited.world;
-+    if (!lastVisits.has(key) || id === saved.current) lastVisits.set(key, id);
-+  }
-   const requested = new URLSearchParams(globalThis.location?.search || '');
-   const difficulties = restoreDifficulties(levels, saved);
-   const matchFilters = new Map(Object.entries(saved.matchFilters || {}));
 diff --git a/ui/reference/index.js b/ui/reference/index.js
 --- a/ui/reference/index.js
 +++ b/ui/reference/index.js
