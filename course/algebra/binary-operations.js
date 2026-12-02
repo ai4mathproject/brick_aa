@@ -24,5 +24,25 @@ export const binaryOperationLevels = algebraWorld({
       steps: ['use 2', 'use (-2)', 'decide'],
       invalid: ['use 0\nuse 0\ndecide', 'use 2\nuse 3\ndecide', 'use 2\ndecide'],
     },
+    {
+      title: ['换成乘法，结果还会走出去吗？', 'Does multiplication stay inside?'],
+      intro: [
+        '沿用上一关的非零整数集合，这次把运算换成乘法。a 和 b 是任意两个非零整数。要用反证法说明它们的积仍在集合里，你应该先假设什么？',
+        'Keep the set of nonzero integers and switch to multiplication. Let a and b be any nonzero integers. To prove by contradiction that their product stays in the set, what would you assume?',
+      ],
+      hint: [
+        '用 Not.intro 将否定命题化成矛盾：假设 a*b=0。整数的零乘积定理 Int.mul_eq_zero 说明至少一个因子是零。分别找出与每种情况冲突的已知条件。',
+        'Apply Not.intro and assume a*b=0. The zero-product law Int.mul_eq_zero says at least one factor is zero. Find the hypothesis that contradicts each case.',
+      ],
+      takeaway: [
+        '输入是任意的，所以乘法对非零整数封闭。一个集合配上一个二元运算，就叫原群（magma）。上一关和这一关用的是同一个集合，选择的运算决定了能否得到原群。',
+        'The inputs were arbitrary, so the nonzero integers are closed under multiplication. A set equipped with a binary operation is a magma. The same set failed the closure test for addition and passed it for multiplication.',
+      ],
+      binders: '(a b : Int) (ha : a ≠ 0) (hb : b ≠ 0)',
+      goal: 'a * b ≠ 0',
+      steps: ['apply Not.intro', 'intro h', 'rcases Int.mul_eq_zero.mp h with az | bz', 'exact ha az', 'exact hb bz'],
+      options: {exact: ['ha', 'hb']},
+      invalid: ['apply Not.intro\nintro h\nexact ha h', 'apply Not.intro\nintro h\nrcases Int.mul_eq_zero.mp h with az | bz\nexact ha az'],
+    },
   ],
 });
