@@ -1,6 +1,6 @@
 # 抽象代数 · Abstract Algebra
 
-面向初学者的中英双语 Lean 积木游戏。全课按一条学习路线编排，共 15 个世界、290 关。从读目标和使用 tactic 起步，逐步构造群、比较群并研究有限群的结构。参考解中位数为 6 行，最长 19 行。玩家也可以在逐行或整块编辑器中提交自己的证明。数学定义和证明只使用课程自带的材料与 Lean 核心库。
+面向初学者的中英双语 Lean 积木游戏。全课按一条学习路线编排，共 15 个世界、291 关。从读目标和使用 tactic 起步，逐步构造群、比较群并研究有限群的结构。参考解中位数为 6 行，最长 19 行。玩家也可以在逐行或整块编辑器中提交自己的证明。数学定义和证明只使用课程自带的材料与 Lean 核心库。
 
 [从第一块积木开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-tools-1) · [课程地图](https://ai4mathproject.github.io/brick_aa/?map=1&lang=zh) · [English](https://ai4mathproject.github.io/brick_aa/?lang=en) · [来源与许可](NOTICE.md)
 
@@ -9,7 +9,7 @@
 | 顺序 | 世界 | 关数 | 学习任务 |
 | --- | --- | ---: | --- |
 | 1 | [证明入门：先学积木](https://ai4mathproject.github.io/brick_aa/?level=algebra-tools-1&lang=zh) | 20 | 从读目标开始，练习改写、分类、证据和归纳。 |
-| 2 | [群公理与群方程](https://ai4mathproject.github.io/brick_aa/?level=algebra-group-examples-1&lang=zh) | 14 | 从整数加法构造群，再只用公理解方程。 |
+| 2 | [群公理与群方程](https://ai4mathproject.github.io/brick_aa/?level=algebra-binary-1&lang=zh) | 15 | 从加法的封闭性出发，再用群公理解方程。 |
 | 3 | [整数、剩余类与循环群](https://ai4mathproject.github.io/brick_aa/?level=algebra-residues-1&lang=zh) | 23 | 比较整数直线与有限钟面上的生成和周期。 |
 | 4 | [置换与对称](https://ai4mathproject.github.io/brick_aa/?level=algebra-operations-1&lang=zh) | 8 | 把可逆变换写成函数，约定两个动作的复合顺序。 |
 | 5 | [二面体群：生成元、关系与中心](https://ai4mathproject.github.io/brick_aa/?level=algebra-dihedral-1&lang=zh) | 19 | 从顶点的像读出正规形，计算奇数边与偶数边多边形对称群的中心。 |

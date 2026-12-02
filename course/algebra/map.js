@@ -1,7 +1,7 @@
 // Board coordinates are [horizontal position, prerequisite layer].
 export const worlds = [
   ['tools','证明入门：先学积木','First proofs and tactics','从读目标开始，练习改写、分类、证据和归纳。','Read a goal, then practice rewriting, cases, witnesses and induction.',240,0],
-  ['group','群公理与群方程','Group laws and equations','从整数加法构造群，再只用公理解方程。','Build the integer group and solve equations from the laws.',240,1],
+  ['group','群公理与群方程','Group laws and equations','从加法的封闭性出发，再用群公理解方程。','Start with closure under addition, then solve equations using the group laws.',240,1],
   ['cyclic','整数、剩余类与循环群','Integers, residues and cyclic groups','比较整数直线与有限钟面上的生成和周期。','Compare generation and periods on the integer line and a finite clock.',120,2],
   ['permutations','置换与对称','Permutations and symmetries','把可逆变换写成函数，约定两个动作的复合顺序。','Represent reversible motions as functions and compose them in order.',360,2],
   ['dihedral','二面体群：生成元、关系与中心','Dihedral groups: generators, relations and center','从顶点的像读出正规形，计算奇数边与偶数边多边形对称群的中心。','Read normal forms from vertex images and determine the center for both parities.',240,3],
