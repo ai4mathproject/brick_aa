@@ -28,12 +28,23 @@ test('new games start with tactics; every tactic in a later canonical proof was 
   assert.deepEqual([...commands(levels)].filter(op=>!taught.has(op)),[]);
   assert.equal(levels[first.length].worldId,'aa-group');
 });
+test('the algebra opening builds from closure to a group and distinguishes the two conjunction goals',()=>{
+  const first=levels.filter(l=>l.worldId==='aa-group').slice(0,10);
+  assert.deepEqual(first.map(l=>l.id),[
+    'algebra-binary-1','algebra-binary-2','algebra-operations-3','algebra-binary-3',
+    'algebra-binary-4','algebra-binary-5','algebra-group-examples-2','algebra-group-examples-1',
+    'algebra-group-examples-3','algebra-binary-6',
+  ]);
+  const semigroup=first[3];
+  for(const lang of ['en','zh']) assert.match(semigroup.courseText[lang].hints[0].text,/And\.intro/);
+  assert.equal(semigroup.fixtures.valid[0].split('\n')[0],'constructor');
+});
 test('native engine map matches the new route and only links to valid prerequisite levels',()=>{
   const c=buildCatalog(levels);
   assert.equal(c.size,1);
   const map=courseMapData({levels,catalog:c,drafts:new Map(),lastVisits:new Map(),index:0});
   assert.equal(map.total,levels.length);
-  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,15);
+  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,17);
   for(const [a,b] of map.graph.edges) assert.ok(map.graph.nodes[a][1] < map.graph.nodes[b][1]);
   const entries=map.worlds.flatMap(w=>w.entries);
   for(const e of entries) for(const ref of e.references) assert.ok(byId.has(ref.id));

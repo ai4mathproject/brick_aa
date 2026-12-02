@@ -1,3 +1,5 @@
+import {freeWordLevels} from './free-words.js';
+import {freeAbelianLevels} from './free-abelian.js';
 import {binaryOperationLevels} from './binary-operations.js';
 import {withWitnessSyntax} from './student-tools.js';
 import {squareSylowLevels,squareVertexLevels} from './square-stabilizers.js';
@@ -55,13 +57,16 @@ const normality=pick(conjugationLevels,2,3,4,5,6,7).map(l=>{
 
 export const algebraLevels=assembleCourse({
   tools:[tutorialLevels[0],...pick(basicLevels,1,2),...tutorialLevels.slice(1)],
-  group:[...binaryOperationLevels,...pick(operationLevels,3),...pick(groupExampleLevels,1,2),...pick(operationLevels,4,5),...pick(groupExampleLevels,3),
+  group:[...pick(binaryOperationLevels,1,2),...pick(operationLevels,3),...pick(binaryOperationLevels,3,4,5),
+    ...pick(groupExampleLevels,2,1,3),...pick(binaryOperationLevels,6),...pick(operationLevels,4,5),
     ...pick(groupLevels,1,2,3,4,5),...pick(groupExampleLevels,4),...pick(groupLevels,6),...pick(groupExampleLevels,5)],
   cyclic:[...pick(residueLevels,1,2),...pick(fiberLevels,1),...pick(residueLevels,3,4,5,6,7,8,9,10,11),
     ...pick(cyclicLevels,1,2,3,4,5,6),...pick(residueLevels,12,13,14,15,16)],
   permutations:[...pick(operationLevels,1,2),...permutationLevels],
   dihedral:[...dihedralLevels,triangleStart,...pick(countingLevels,4)],
-  maps:[...basicLevels.slice(2),...pick(homLevels,1,2),...earlyImage,...mapExampleLevels,...presentationLevels],
+  maps:[...basicLevels.slice(2),...pick(homLevels,1,2),...earlyImage,...mapExampleLevels],
+  free:[...freeWordLevels,...presentationLevels],
+  freeabelian:freeAbelianLevels,
   cosets:[...pick(cyclicLevels,7,9,8),...cosetLevels,...centerSubgroupLevels],
   lagrange:[...lagrangeLevels,...orderApplicationLevels],
   quotients:[...normality,...pick(homLevels,3,4,5),...orientationLevels,...fiberLevels.slice(1),...obstructionLevels,...generalQuotientLevels],

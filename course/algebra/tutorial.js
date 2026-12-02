@@ -22,7 +22,7 @@ export const tutorialLevels = algebraWorld({
       ['最后从条件栏找到 hp。','Look for hp in the remaining context.'],['intro 添加条件，apply 创造待证目标。','intro introduces a hypothesis; apply creates obligations.'],
       '(P Q R : Prop) (f : P → Q) (g : Q → R)','P → R',['intro hp','apply g','apply f','exact hp'],'exact f',{apply:['f','g'],exact:['hp']}),
     lesson(['constructor：分别关闭两个目标','constructor: solve both goals'],
-      ['证明一个合取需要两份证据。选 constructor 后，按目标顺序分别给出 hq 与 hp。','A conjunction needs two proofs. Use constructor and solve the displayed goals in order with hq and hp.'],
+      ['目标 Q ∧ P 要求两份证据。constructor 会选择能构造目标的规则。这里选的是 And.intro，它需要 Q 的证明和 P 的证明。点一下，观察这两个分支。','The goal Q ∧ P asks for two proofs. The tactic constructor selects a rule for building the goal. Here it selects And.intro, which takes evidence of Q and evidence of P. Click it to see those branches.'],
       ['每关的分支视图可以逐步回看。','The branch view lets you inspect the goals at each step.'],['等价命题的两个方向也能用 constructor 打开。','Use constructor to open the two directions of an equivalence as well.'],
       '(P Q : Prop) (hp : P) (hq : Q)','Q ∧ P',['constructor','exact hq','exact hp'],'constructor\nexact hp',{exact:['hp','hq']}),
     lesson(['use：给出见证','use: propose a witness'],

@@ -53,7 +53,7 @@ const examples = algebraWorld({
     },
     {
       title:['哪条群公理失败？', 'Find the failed group law'],
-      intro:['自然数相加满足结合律，还有单位元 0。如果它是群，1 的逆元也应是自然数。找出这个要求中的矛盾。','Addition of natural numbers is associative with identity 0. If it defined a group, the inverse of 1 would have to be a natural number. Find the obstruction.'],
+      intro:['群是每个元素都有双侧逆元的幺半群。上一关已经得到自然数加法幺半群。如果它是群，1 的逆元也应是自然数。找出这个要求中的矛盾。','A group is a monoid in which each element has a two-sided inverse. The last level constructed the monoid of natural numbers under addition. If it were a group, the inverse of 1 would have to be a natural number. Find the obstruction.'],
       hint:['将假想的逆元写成 k，把 1+k 改为 k+1，再用后继数不等于零。','Call the alleged inverse k and rewrite 1+k as k+1 and use that a successor cannot be zero.'],
       takeaway:['群要求每个元素都有逆元，单个反例就足以否定这个公理。','A group must provide an inverse for every element. One counterexample defeats the axiom.'],
       binders:'',goal:'¬ ∃ k : Nat, 1 + k = 0',steps:['intro claimed','obtain ⟨k, hk⟩ := claimed','rw [Nat.add_comm] at hk','exact Nat.succ_ne_zero k hk'],
