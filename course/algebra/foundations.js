@@ -138,12 +138,12 @@ const operations = algebraWorld({
     },
     {
       title: ['用一组三元数推翻结合律', 'Refute associativity with one triple'],
-      intro: ['整数相减还是整数。要检验这个运算能否构成半群，还需检查结合律。找一组三元数推翻它。',
-        'Subtracting integers gives an integer. To form a semigroup the operation would also need associativity. Find a triple that refutes it.'],
+      intro: ['两个整数相减仍是整数，所以整数配上减法构成原群。若一个原群中任意三个元素都满足 (a ⋆ b) ⋆ c = a ⋆ (b ⋆ c)，就称它为半群（semigroup）。保持三个数的先后次序，只改变括号：找一组整数，使两种算法给出不同结果。',
+        'Subtracting integers gives an integer, so integer subtraction defines a magma. A magma is a semigroup if (a ⋆ b) ⋆ c = a ⋆ (b ⋆ c) for every triple. Keep the three integers in the same order and find a triple where moving the parentheses changes the result.'],
       hint: ['先给最左边的数，再选两个被减掉的数。最后一个取 0 时，两种括号会给相同结果。',
         'Choose the first number and the two subtrahends. If the last number is zero, both parenthesizations agree.'],
-      takeaway: ['4、2、1 这一组数足以推翻对所有整数的结合律断言。',
-        'The one triple (4, 2, 1) disproves the universal claim about integer subtraction.'],
+      takeaway: ['一个反例就足以推翻结合律。例如 (4 − 2) − 1 = 1，而 4 − (2 − 1) = 3。整数减法构成原群，但没有满足半群所需的结合律。',
+        'One counterexample disproves associativity. For instance, (4 − 2) − 1 = 1, whereas 4 − (2 − 1) = 3. Integer subtraction is a magma and fails the additional semigroup law.'],
       prelude: `theorem oneBadTriple {A : Type} (op : A → A → A)
     (bad : ∃ a b c, op (op a b) c ≠ op a (op b c)) : ¬ ∀ a b c, op (op a b) c = op a (op b c) := by
   obtain ⟨a, b, c, h⟩ := bad

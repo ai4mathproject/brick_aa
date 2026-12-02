@@ -55,7 +55,7 @@ const normality=pick(conjugationLevels,2,3,4,5,6,7).map(l=>{
 
 export const algebraLevels=assembleCourse({
   tools:[tutorialLevels[0],...pick(basicLevels,1,2),...tutorialLevels.slice(1)],
-  group:[...binaryOperationLevels,...pick(groupExampleLevels,1,2),...pick(operationLevels,3,4,5),...pick(groupExampleLevels,3),
+  group:[...binaryOperationLevels,...pick(operationLevels,3),...pick(groupExampleLevels,1,2),...pick(operationLevels,4,5),...pick(groupExampleLevels,3),
     ...pick(groupLevels,1,2,3,4,5),...pick(groupExampleLevels,4),...pick(groupLevels,6),...pick(groupExampleLevels,5)],
   cyclic:[...pick(residueLevels,1,2),...pick(fiberLevels,1),...pick(residueLevels,3,4,5,6,7,8,9,10,11),
     ...pick(cyclicLevels,1,2,3,4,5,6),...pick(residueLevels,12,13,14,15,16)],
