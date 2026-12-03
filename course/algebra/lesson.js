@@ -3,7 +3,8 @@ import { theoremBinders } from '../../ui/theorem-binders.js';
 
 const labels = {
   apply: '应用定理', cases: '分情况', constructor: '构造目标', decide: '用判定算法',
-  left: '选择左侧', right: '选择右侧', exact: '提交证据', have: '建立中间结论', intro: '引入假设', obtain: '提取见证',
+  left: '选择左侧', right: '选择右侧', exact: {zh: '恰好是', en: 'Provide evidence'},
+  have: '建立中间结论', intro: '引入假设', obtain: '提取见证',
   rfl: '自反', rw: '改写', simp: '化简', symm: '对称',
   change: '展开目标', show: '展开目标', funext: '逐点证明',
   let:'定义局部对象', simpa:'化简并提交', rename_i:'给分支命名', by_cases:'按条件分类',
@@ -26,10 +27,14 @@ function palette(steps, options = {}) {
     const [op, ...rest] = line.split(' ');
     const argument = rest.join(' ');
     const code = argument ? op + ' {arg}' : op;
-    if (!blocks.has(code)) blocks.set(code, {
-      id: 'algebra-' + op + (argument ? '-arg' : ''), label: labels[op] ?? op, code,
-      ...(argument ? {args: []} : {}),
-    });
+    if (!blocks.has(code)) {
+      const caption = labels[op] ?? op;
+      blocks.set(code, {
+        id: 'algebra-' + op + (argument ? '-arg' : ''), code,
+        ...(typeof caption === 'string' ? {label: caption} : {label: caption.zh, labels: caption}),
+        ...(argument ? {args: []} : {}),
+      });
+    }
     if (op === 'use') blocks.get(code).inputKind = 'witness';
     else if (argument) blocks.get(code).args.push(argument);
   }

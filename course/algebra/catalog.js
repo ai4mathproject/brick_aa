@@ -1,6 +1,7 @@
 import {algebraGraph, worlds} from './map.js';
 
 const tacticNotes = {
+  exact:['当 h 的类型恰好是当前目标时，用 exact h 关闭这个目标。','When the type of h matches the current goal, exact h closes that goal.'],
   constructor:['选择当前目标的一个构造子。对合取 P ∧ Q，它应用 And.intro，分别留下证明 P 和证明 Q 的目标。','Select a constructor of the goal. For a conjunction P ∧ Q this applies And.intro and leaves P and Q as separate goals.'],
   use:['输入一个对象作为见证。Lean 会把这个对象代入待证条件；接下来要说明它确实满足条件。','Enter a witness. Lean substitutes it into the goal, then asks you to prove the resulting property.'],
   rintro:['引入前提时直接按模式为分量取名。','Introduce a hypothesis and unpack it using a pattern.'],

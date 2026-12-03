@@ -14,11 +14,11 @@ export const basicLevels = algebraWorld({
     {
       title: ['读一张函数值表', 'Read a function table'],
       intro: [
-        '函数 f 的两条记录在「条件」里。目标问 f 在 2 处的值。点选「提交证据」积木，在参数列表中选出能证明目标的那条记录。',
+        '目标是 f 2 = 7。两条假设中，哪一条给出了 f 在 2 处的值？用「恰好是」选中它。',
         'The hypotheses give two entries of a function table. The goal asks for the value at 2. Choose the matching entry in the Provide evidence block.',
       ],
       hint: ['Lean 把 f(2) 写作 f 2。先比较等号左边的输入，再比较右边的输出。', 'Lean writes f(2) as f 2. Match both the input on the left and the output on the right.'],
-      takeaway: ['exact 可以把条件中的一条证明原样交给 Lean。', 'The exact tactic finishes a goal by supplying evidence of precisely that statement.'],
+      takeaway: ['atTwo 的类型恰好是 f 2 = 7，所以 exact atTwo 完成了证明。', 'The exact tactic finishes a goal by supplying evidence of precisely that statement.'],
       binders: '(f : Nat → Nat) (atTwo : f 2 = 7) (atThree : f 3 = 7)',
       goal: 'f 2 = 7', steps: ['exact atTwo'],
       options: { exact: ['atThree', 'atTwo.symm'] }, invalid: ['exact atThree'],
