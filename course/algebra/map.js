@@ -1,3 +1,5 @@
+import {laterWorlds} from './later.js';
+
 // Board coordinates are [horizontal position, prerequisite layer].
 export const worlds = [
   ['tools','证明入门：先学积木','First proofs and tactics','从读目标开始，练习改写、分类、证据和归纳。','Read a goal, then practice rewriting, cases, witnesses and induction.',240,0],
@@ -17,7 +19,9 @@ export const worlds = [
   ['actions','群作用与轨道–稳定子','Actions and orbit–stabilizer','从移动一个点的见证构造稳定子陪集与轨道的双射。','Pair stabilizer cosets with orbit points using witnesses for movements.',398,6],
   ['counting','共轭类与有限作用计数','Conjugacy classes and finite actions','用不动点和双重计数计算旋转、反射下的染色轨道。','Double-count fixed incidences and count colorings up to symmetry.',356,8],
   ['sylow','Sylow 与小阶群','Sylow theory and small groups','用群作用、整除与同余推导子群的存在、共轭和计数结论。','Use group actions, divisibility and congruences to study prime-power subgroups.',240,9],
-].map(([name,zh,en,zhIntro,enIntro,x,y])=>({id:'aa-'+name,name,zh,en,zhIntro,enIntro,x,y}));
+].map(([name,zh,en,zhIntro,enIntro,x,y])=>({id:'aa-'+name,name,zh,en,zhIntro,enIntro,x,y})).concat(
+  laterWorlds.map(({levels, requires, ...world}) => world),
+);
 
 const edges = [
   ['tools','group'],['group','cyclic'],['group','permutations'],['cyclic','dihedral'],['permutations','dihedral'],
@@ -25,6 +29,7 @@ const edges = [
   ['quotients','isomorphism'],['isomorphism','tower'],['quotients','semidirect'],
   ['cosets','actions','right'],['lagrange','counting','right'],['actions','counting','right'],['counting','sylow'],
   ['quotients','sylow','left'],
+  ...laterWorlds.flatMap(world => world.requires.map(parent => [parent, world.name])),
 ];
 export const algebraGraph={
   width:148, nodes:Object.fromEntries(worlds.map(w=>[w.id,[w.x,w.y]])),

@@ -1,3 +1,4 @@
+import {laterWorlds} from './later.js';
 import {freeWordLevels} from './free-words.js';
 import {freeAbelianLevels} from './free-abelian.js';
 import {binaryOperationLevels} from './binary-operations.js';
@@ -76,4 +77,5 @@ export const algebraLevels=assembleCourse({
   actions:[...actionLessons,...orbitLevels,...pick(countingLevels,1,2),...squareVertexLevels,...cayleyLevels],
   counting:[...pick(countingLevels,5,3),...burnsideLevels,...finiteTheoremLevels.slice(0,5)],
   sylow:[...finiteTheoremLevels.slice(5),...sylowTheoryLevels,...pick(countingLevels,9,10,6,7,8),...pick(conjugationLevels,8,9),...squareSylowLevels],
+  ...Object.fromEntries(laterWorlds.map(world => [world.name, world.levels])),
 });

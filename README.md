@@ -1,6 +1,6 @@
 # 抽象代数 · Abstract Algebra
 
-面向初学者的中英双语 Lean 积木游戏。全课按一条学习路线编排，共 17 个世界、319 关。从读目标和使用 tactic 起步，逐步构造群、比较群并研究有限群的结构。参考解中位数为 6 行，最长 19 行。玩家也可以在逐行或整块编辑器中提交自己的证明。数学定义和证明只使用课程自带的材料与 Lean 核心库。
+面向初学者的中英双语 Lean 积木游戏。现有 29 个世界、422 关。从二元运算走到群与环，用多项式构造商空间，学习域、向量空间与模。参考解中位数为 5 行，最长 19 行。所有证明在本机的 Lean 内核中检查，使用课程自带的材料与 Lean 核心库。
 
 [从第一块积木开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-tools-1) · [课程地图](https://ai4mathproject.github.io/brick_aa/?map=1&lang=zh) · [English](https://ai4mathproject.github.io/brick_aa/?lang=en) · [来源与许可](NOTICE.md)
 
@@ -25,10 +25,24 @@
 | 15 | [群作用与轨道–稳定子](https://ai4mathproject.github.io/brick_aa/?level=algebra-actions-1&lang=zh) | 24 | 从移动一个点的见证构造稳定子陪集与轨道的双射。 |
 | 16 | [共轭类与有限作用计数](https://ai4mathproject.github.io/brick_aa/?level=algebra-counting-5&lang=zh) | 17 | 用不动点和双重计数计算旋转、反射下的染色轨道。 |
 | 17 | [Sylow 与小阶群](https://ai4mathproject.github.io/brick_aa/?level=algebra-finite-lemmas-6&lang=zh) | 25 | 用群作用、整除与同余推导子群的存在、共轭和计数结论。 |
+| 18 | [从加法群到环](https://ai4mathproject.github.io/brick_aa/?level=algebra-rings-1&lang=zh) | 7 | 在熟悉的加法群上加入乘法。用两条分配律解释零与负号，再检验偶整数环有没有乘法单位元。 |
+| 19 | [单位、零因子、整环与域](https://ai4mathproject.github.io/brick_aa/?level=algebra-domain-1&lang=zh) | 6 | 用零乘积检验消去律，用有限性把非零元的乘法变成双射，找出逆元。 |
+| 20 | [剩余类环、单位群与特征](https://ai4mathproject.github.io/brick_aa/?level=algebra-modring-1&lang=zh) | 12 | 从更换代表开始，用 Bézout 等式找逆元，再判断哪些钟面是域。 |
+| 21 | [子环、环同态、核与像](https://ai4mathproject.github.io/brick_aa/?level=algebra-ringmaps-1&lang=zh) | 6 | 比较内部运算封闭与吸收外部因子，沿环同态追踪零和逆元。 |
+| 22 | [理想、商环与第一同构定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-factor-ring-1&lang=zh) | 9 | 亲手更换乘积的两个代表，构造从核的商到像的环同构。 |
+| 23 | [素理想与极大理想](https://ai4mathproject.github.io/brick_aa/?level=algebra-prime-ideals-1&lang=zh) | 10 | 用商环里的零因子和单位检测理想，再找全模 12 的素理想。 |
+| 24 | [直积环与中国剩余定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-crt-1&lang=zh) | 8 | 用两个开关分别控制两个余数，再找出同时满足两条同余式的数。 |
+| 25 | [多项式、代入与带余除法](https://ai4mathproject.github.io/brick_aa/?level=algebra-polynomials-1&lang=zh) | 10 | 从有限系数表算乘积，选择长除法的首项，用综合除法和归纳证明根数上界。 |
+| 26 | [不可约多项式与判别法](https://ai4mathproject.github.io/brick_aa/?level=algebra-irreducible-1&lang=zh) | 10 | 用次数识别一次因子，检验无根判据的边界，再选素数使用 Eisenstein 判别法。 |
+| 27 | [分式域与唯一延拓](https://ai4mathproject.github.io/brick_aa/?level=algebra-fractions-1&lang=zh) | 9 | 把非零分母组成等价类，构造分式域，证明整环嵌入域后怎样唯一延拓。 |
+| 28 | [向量空间、基与维数](https://ai4mathproject.github.io/brick_aa/?level=algebra-vector-spaces-1&lang=zh) | 7 | 用坐标区分张成与独立，按列读矩阵，通过余式求多项式商空间的一组基。 |
+| 29 | [模、商模与正合列](https://ai4mathproject.github.io/brick_aa/?level=algebra-modules-1&lang=zh) | 9 | 把标量从域换成环，检验生成与自由，再亲证整数短正合列为何不分裂。 |
 
 第一世界介绍参考解所用的 tactic，包括按方向改写、应用假设、拆分目标、构造和提取见证、有限分类与归纳。第二世界开始学习群公理。正在学习的关卡可以保存草稿并切换到代码编辑器。
 
 课程用正方形推导二面体群的定义关系，并对任意正 n 边形（n ≥ 3）证明正规形以及中心的奇偶分类。半直积世界从反演作用导出乘法，并有内部半直积、截面、非分裂扩张和无限二面体群练习。有限群进阶采用明确的有限枚举和轨道计数条件，在各关题面和 Lean 假设中列出所使用的证书。
+
+[从环论的第一个钟面开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-rings-1&mode=blocks) · [环、域与模的全部世界设计](RINGS_AND_FIELDS.zh.md)
 
 ## 怎样在关卡里做证明
 
@@ -58,5 +72,7 @@ npm test
 npm run test:wasm
 npm run build
 ```
+
+已有构建时，可以只检查当前世界。例如执行 `node test/wasm.mjs --world aa-polynomials`。发布流程对全部世界运行同一套 Wasm 检查。
 
 构建结果在 `dist/`。课程接入固定提交的 Lean4Bricks，使用上游的证明目标跟踪、积木分支视图、课程定理库以及预编译导入。GitHub Actions 检查同一个待发布目录中的全部参考解和错误样例，再发布到 Pages。

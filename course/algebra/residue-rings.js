@@ -1,0 +1,88 @@
+import {extensionWorld, exercise} from './extension-world.js';
+import {clockArithmetic} from './clock-arithmetic.js';
+import {residueTheory} from './residues.js';
+import {unitPermutation, primeUnits} from './unit-powers.js';
+
+export const modRingWorld = extensionWorld({
+  key:'modring',title:['剩余类环、单位群与特征','Residue rings, unit groups and characteristic'],
+  description:['从更换代表开始，用 Bézout 等式找逆元，再判断哪些钟面是域。','Change representatives, find inverses with Bézout identities, and determine which clocks are fields.'],
+  position:[90,12],requires:['domain','cyclic'],prelude:clockArithmetic,lessons:[
+    {
+      title:['换代表以后怎样相乘？','Multiply after changing representatives'],
+      intro:['两个整数模 n 的余数相同就表示同一个类。将乘积中的两个代表都换掉，证明余数保持不变。','Two integers with the same remainder represent the same class. Replace both factors by equivalent representatives and compare the remainders of the products.'],
+      hint:['Int.mul_emod 把各因子先化为余数。要对两个乘积各用一次。','Apply the product-remainder formula on both sides before substituting the two given equalities.'],
+      takeaway:['与原来证明的加法相容性合在一起，这给出了剩余类环的加乘运算。','Together with compatibility of addition from the group worlds, this gives the two operations on residue classes.'],
+      binders:'(n a b c d : Int) (leftRep : a%n=c%n) (rightRep : b%n=d%n)',goal:'(a*b)%n=(c*d)%n',
+      steps:['rw [Int.mul_emod a b, Int.mul_emod c d]','rw [leftRep, rightRep]'],invalid:['exact leftRep'],
+    },
+    {
+      title:['用两项整数倍凑出 1','Make one as a linear combination'],
+      intro:['找整数 u,v 使 5u+12v=1。把这个等式放到模 12 的钟面上，第二项会消失。哪个系数就是 5 的乘法逆元？','Find integers u,v with 5u+12v=1. Modulo 12 the second term disappears. Which coefficient is an inverse of 5?'],
+      hint:['沿 12=2·5+2，5=2·2+1 反向代入。可以填写负系数。','Work backwards through 12=2·5+2 and 5=2·2+1. Negative coefficients are allowed.'],
+      takeaway:['扩展欧几里得算法把最大公因数写成整数线性组合。一个逆元是 5，因为 5·5−12·2=1。','The extended Euclidean algorithm writes a gcd as an integer linear combination. Five is an inverse since 5·5−12·2=1.'],
+      goal:'∃ u v : Int, 5*u+12*v=1',steps:['use 5','use (-2)','decide'],invalid:['use 2\nuse 1\ndecide'],
+    },
+    {
+      name:'coprimeGivesClockUnit',title:['从互素到逆元','Construct an inverse from coprimality'],
+      intro:['ClockUnit n a 表示可以选整数 u，使 au 与 1 模 n 同余。给定 a,n 互素，从 Bézout 等式取出两个系数。只选其中一个作逆元。','ClockUnit n a asks for an integer u with au congruent to 1 modulo n. Take the two Bézout coefficients for coprime a,n. Choose one as the inverse.'],
+      hint:['在等式两边取余数。含模数 n 的整倍数会在余数中消失。','Take remainders on both sides. The multiple of n disappears.'],
+      takeaway:['逆元来自 Bézout 等式里乘在 a 上的系数。它可以是任意整数代表。','The coefficient multiplying a in the Bézout identity provides an inverse, using any integer representative.'],
+      binders:'(n a : Nat) (cop : a.Coprime n)',goal:'ClockUnit n a',
+      steps:['obtain ⟨u, v, eq⟩ := bezoutIntegerCoefficients a n','rw [cop.gcd_eq_one] at eq','have same := congrArg (fun z : Int => z % n) eq','use u','exact (Int.add_mul_emod_self_left ((a:Int)*u) n v).symm.trans same'],invalid:['use n\nrfl'],
+    },
+    {
+      name:'clockUnitGivesCoprime',title:['有逆元排除了哪些公因子？','What does an inverse imply about common divisors?'],
+      intro:['由 au≡1 得 au+nv=1。若 d 同时整除 a,n，就会整除右边的哪一个数？取 d 为最大公因数。','From au≡1 obtain au+nv=1. A common divisor of a and n must divide which number on the right? Apply this to the gcd.'],
+      hint:['先分别得到 d 整除 au 和 nv，再对和使用整除加法律。','First obtain divisibility of au and nv, then add the two divisible terms.'],
+      takeaway:['一个类可逆当且仅当其代表跟模数互素。这就找全了模 n 的单位群。','A residue is a unit exactly when its representative is coprime to the modulus. This describes the entire unit group.'],
+      binders:'(n a : Nat) (unit : ClockUnit n a)',goal:'a.Coprime n',
+      steps:['obtain ⟨u, hit⟩ := unit','obtain ⟨v, eq⟩ := inverseToBezout hit','have da := Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_left a n)','have dn := Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_right a n)','have both := Int.dvd_add (Int.dvd_mul_of_dvd_left (c:=u) da) (Int.dvd_mul_of_dvd_left (c:=v) dn)','rw [eq] at both','exact Nat.eq_one_of_dvd_one (Int.natCast_dvd_natCast.mp both)'],invalid:['exact unit'],
+    },
+    {
+      name:'coprimeBelowPrime',title:['素数下面的非零代表','Nonzero readings below a prime'],
+      intro:['若 0<a<p 且 p 为素数，d=gcd(a,p) 只能取哪些值？先用它整除 p，再用它整除 a，排除其中一个值。','For 0<a<p with p prime, what values can d=gcd(a,p) take? First use d dividing p, then use d dividing a to exclude one value.'],
+      hint:['若 d=p，由 d≤a 就会得到 p≤a。','If d=p, the bound d≤a would give p≤a.'],
+      takeaway:['模素数时每个非零类都有互素代表。下一步就能给出逆元。','Every nonzero residue modulo a prime has a coprime representative and therefore an inverse.'],
+      binders:'{p a : Nat} (prime : PrimeSize p) (pos : 0<a) (small : a<p)',goal:'a.Coprime p',
+      steps:['rcases prime.2 (a.gcd p) (Nat.gcd_dvd_right a p) with one | full','exact one','have bound := Nat.le_of_dvd pos (Nat.gcd_dvd_left a p)','rw [full] at bound','exact False.elim (Nat.not_le_of_lt small bound)'],invalid:['exact small'],
+    },
+    {
+      name:'primeOfClockField',title:['如果每个非零类都可逆','If every nonzero reading is invertible'],
+      intro:['ClockIsField n 表示 n>1 且每个非零代表都有逆元。取模数的一个正因子 d。若 d<n，刚才的单位判据迫使 gcd(d,n)=1，而 d 整除 n。试确定 d。','ClockIsField n says n>1 and every nonzero representative has an inverse. Let d divide n. If d<n, invertibility forces gcd(d,n)=1. Use d dividing n to identify d.'],
+      hint:['将 d≤n 拆成 d<n 或 d=n。真因子分支里 gcd(d,n)=d。','Split d≤n into d<n or equality. In the proper-divisor case gcd(d,n)=d.'],
+      takeaway:['合数模数的非平凡因子给出非零的非单位。若剩余类环是域，则模数为素数。','A proper nontrivial divisor of a composite modulus gives a nonzero nonunit. A residue ring that is a field must have prime modulus.'],
+      binders:'{n : Nat} (field : ClockIsField n)',goal:'PrimeSize n',
+      steps:['constructor','exact field.1','intro d divides','have positive := Nat.pos_of_dvd_of_pos divides (Nat.zero_lt_of_lt field.1)','have bound := Nat.le_of_dvd (Nat.zero_lt_of_lt field.1) divides','rcases Nat.lt_or_eq_of_le bound with small | full','left','have cop := (clockUnitGivesCoprime n d (field.2 d positive small)).gcd_eq_one','rw [Nat.gcd_eq_left divides] at cop','exact cop','right','exact full'],invalid:['constructor\nexact field.1'],
+    },
+    {
+      name:'clockFieldIffPrime',title:['哪些整数钟面是域？','Which integer clocks are fields?'],
+      intro:['合并两个方向。给定素数时，选任意非零代表，从互素性构造逆元。反方向可调用刚证明的定理。','Combine both directions. Given a prime, take an arbitrary nonzero representative and construct an inverse from coprimality. For the converse use the preceding result.'],
+      hint:['先看 ↔ 的方向。证明 ClockIsField 时第一个目标是 1<n，第二个目标才是找逆元。','Check the direction of the equivalence. Building ClockIsField requires 1<n and then invertibility.'],
+      takeaway:['Z/nZ 是域当且仅当 n 是素数。这个域记作 𝔽ₚ，其加法由 1 生成。','The integers modulo n form a field exactly for prime n. The resulting field is denoted 𝔽ₚ and is additively generated by 1.'],
+      binders:'(n : Nat)',goal:'ClockIsField n ↔ PrimeSize n',steps:['constructor','exact primeOfClockField','intro prime','constructor','exact prime.1','intro a pos small','apply coprimeGivesClockUnit','exact coprimeBelowPrime prime pos small'],invalid:['constructor\nexact primeOfClockField'],
+    },
+    {
+      title:['数一数要加多少个 1','Count additions of one'],
+      intro:['含幺环的正特征是使 k 个 1 之和为零的最小正整数 k。如果没有这样的 k，特征定义为 0。在模 n 的钟面上，从 0 连走 k 个单位步。证明任何正的返回时刻都至少为 n。','Positive characteristic is the least positive number of ones summing to zero. If no positive sum vanishes, the characteristic is zero. On the clock modulo n, prove that any positive return after k unit steps needs at least n steps.'],
+      hint:['返回到 0 意味着 k%n=0，把它改写成 n 整除 k。','Returning to zero means k%n=0. Translate this to divisibility by n.'],
+      takeaway:['第 n 步本身返回 0，因此 Z/nZ 的特征是 n（n≥2）。整数和有理数的特征为 0。','Step n itself returns to zero, so the characteristic of Z/nZ is n for n≥2. The integers and rationals have characteristic zero.'],
+      binders:'(n k : Nat) (positive : 0<k) (returns : k%n=0)',goal:'n%n=0 ∧ n≤k',steps:['constructor','exact Nat.mod_self n','apply Nat.le_of_dvd positive','exact Nat.dvd_of_mod_eq_zero returns'],invalid:['constructor\nexact returns'],
+    },
+    exercise(['把全部单位重新排列','unitReadings 无重复地列出全部可逆读数，其长度是 φ(n)。固定一个单位 a。为什么将每个 x 换成 xa 后，整张表的乘积保持不变？','先由乘以单位是双射得到一份排列，再用乘积的排列不变性。','每个原来的单位都出现一次。重新排列改变了顺序，保留了乘积。'],
+      ['Permute all units','unitReadings lists the units without repetition; its length is the totient. Fix a unit a. Why does replacing each x by xa leave the product of the entire list unchanged?','Multiplication by a unit permutes the list. Use permutation invariance of the product.','Every original unit occurs once after the permutation.'],
+      {extend:residueTheory+'\n\n'+unitPermutation,name:'unchangedUnitProduct',binders:'{n : Nat} (a : Fin (n+1)) (unit : FinUnit a)',goal:'clockProduct ((unitReadings n).map (fun x => x*a))=clockProduct (unitReadings n)',
+        steps:['apply permProduct','exact permutedUnits a unit'],invalid:['rfl']}),
+    exercise(['Euler 定理','提取每一项乘上的 a，共有 φ(n) 个。剩余的乘积 P 仍是单位，可从 a^φ(n)·P=P 消去。Lean 中 n+1 是正模数。','scaledProduct 将所有相同因子提出。消去 P 时要说明它是单位。','Euler 定理的指数正是单位群的阶。'],
+      ['Euler’s theorem','Pull out a from every entry. The remaining product P is itself a unit, so cancel it from a^φ(n)·P=P. The positive modulus in Lean is n+1.','Use scaledProduct and certify that the common product is a unit before cancelling.','Euler’s exponent is the order of the unit group.'],
+      {name:'eulerClock',binders:'{n : Nat} (a : Fin (n+1)) (unit : FinUnit a)',goal:'a^(unitCount n)=1',
+        steps:['have same := unchangedUnitProduct a unit','rw [scaledProduct] at same','apply cancelClockUnit (productUnit (unitReadings n) (fun x hx => (inUnitList x).mp hx))','rw [Fin.one_mul]','exact same'],invalid:['exact Fin.one_mul a']}),
+    exercise(['Fermat 小定理','在模素数 p 的域中，除 0 外每一类都是单位，故单位群阶为 p−1。将这个计数代入 Euler 定理。','对 p=n+1，primeUnitCount 给出 n 个单位。用非零性换得可逆性。','在素域的每个非零元素上，a^(p−1)=1。域中的零需要单独处理。'],
+      ['Fermat’s little theorem','In the field with prime order p every nonzero element is a unit, giving a group of order p−1. Substitute this count into Euler’s theorem.','For p=n+1 use primeUnitCount. Convert nonvanishing into invertibility first.','Every nonzero element of the prime field satisfies a^(p−1)=1. Zero is handled separately.'],
+      {extend:primeUnits,name:'fermatClock',binders:'{n : Nat} (prime : PrimeSize (n+1)) (a : Fin (n+1)) (nz : a≠0)',goal:'a^n=1',
+        steps:['have unit := (primeUnitIff prime a).mpr nz','have power := eulerClock a unit','rw [primeUnitCount prime] at power','exact power'],invalid:['exact nz']}),
+    exercise(['有序域能有正特征吗？','有序域中 0<1，正数相加仍为正。用有序环中正自然数映为正元素的引理，排除正整数个 1 的和等于零。','假定正自然数 n 在域中变成 0，将这个等式代入 0<(n:K)。','有序域的特征为零。有限域的加乘与这样的序无法相容。'],
+      ['Can an ordered field have positive characteristic?','In an ordered field 0<1 and sums of positive elements are positive. Apply positivity of the natural-number embedding to exclude a positive sum of ones vanishing.','Substitute a supposed equality to zero into 0<(n:K).','Ordered fields have characteristic zero. Finite-field arithmetic cannot respect such an order.'],
+      {prelude:'attribute [local instance] Lean.Grind.Semiring.natCast',binders:'{K : Type} [Field K] [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsPreorder K] [OrderedRing K] (n : Nat) (pos : 0<n)',goal:'(n:K)≠0',
+        steps:['intro vanishes','have positive := OrderedRing.pos_natCast_of_pos (R:=K) n pos','rw [vanishes] at positive','exact Preorder.lt_irrefl (0:K) positive'],invalid:['exact pos']}),
+  ],
+});

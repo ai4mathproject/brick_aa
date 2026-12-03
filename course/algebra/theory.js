@@ -50,3 +50,5 @@ def Fixes {G X : Type} [Group G] (A : Action G X) (x : X) (g : G) : Prop :=
 
 export const subgroupSetDefinition = `def IsSubgroupSet {G : Type} [Group G] (S : G → Prop) : Prop :=
   S 1 ∧ (∀ x y, S x → S y → S (x * y)) ∧ (∀ x, S x → S x⁻¹)`;
+
+export const primeSize = `def PrimeSize (p : Nat) : Prop := 2 ≤ p ∧ ∀ d : Nat, d ∣ p → d = 1 ∨ d = p`;

@@ -1,7 +1,7 @@
 diff --git a/main.js b/main.js
 --- a/main.js
 +++ b/main.js
-@@ -37,7 +37,7 @@
+@@ -37,7 +37,7 @@ const waiting = setTimeout(() => {
    app.textContent = msg('正在载入课程…', 'Loading course…');
  }, 160);
  let resources;
@@ -10,7 +10,7 @@ diff --git a/main.js b/main.js
    try { resources = await loadCourseLocale(candidate); break; }
    catch (error) { console.warn('Course language unavailable:', candidate, error); }
  }
-@@ -45,7 +45,7 @@
+@@ -45,7 +45,7 @@ clearTimeout(waiting);
  app.removeAttribute('aria-busy');
  const playableLevels = levels.map(original => {
    const base = {...original, originalUrl:sourceByLevel.get(original.id)};
@@ -22,7 +22,7 @@ diff --git a/main.js b/main.js
 diff --git a/i18n/courses/index.js b/i18n/courses/index.js
 --- a/i18n/courses/index.js
 +++ b/i18n/courses/index.js
-@@ -69,7 +69,13 @@
+@@ -69,7 +69,13 @@ export function excerpt(text, limit = 245) {
    return prefix.slice(0, at > limit * .7 ? at : limit).trimEnd() + '…';
  }
 
@@ -40,7 +40,7 @@ diff --git a/i18n/courses/index.js b/i18n/courses/index.js
 diff --git a/ui/application-matches.js b/ui/application-matches.js
 --- a/ui/application-matches.js
 +++ b/ui/application-matches.js
-@@ -90,7 +90,8 @@
+@@ -90,7 +90,8 @@ function headOf(term) {
  }
 
  async function context(level,prefix,operation,selected,compile,signal) {
@@ -50,7 +50,7 @@ diff --git a/ui/application-matches.js b/ui/application-matches.js
    const presets = new Set();
    for(const block of level.blocks || []) {
      if(!block.code.startsWith(operation+' ')) continue;
-@@ -136,7 +137,9 @@
+@@ -136,7 +137,9 @@ async function context(level,prefix,operation,selected,compile,signal) {
  function resultFor(diagnostics,row,tactic,schemas) {
    if(observationErrors(diagnostics,row).length) return null;
    const proofLog=diagnostics.find(d=>d.line===row.positions[0] && d.severity==='info' && d.message.includes('Try this:'));
@@ -64,7 +64,7 @@ diff --git a/ui/application-matches.js b/ui/application-matches.js
 diff --git a/ui/reference/index.js b/ui/reference/index.js
 --- a/ui/reference/index.js
 +++ b/ui/reference/index.js
-@@ -189,6 +189,7 @@
+@@ -189,6 +189,7 @@ export async function showLevelReference({level, levels, goal, opener, follow})
    if(dialog.showModal)dialog.showModal();else dialog.setAttribute('open','');
    close.focus();render();
    try {
@@ -75,15 +75,17 @@ diff --git a/ui/reference/index.js b/ui/reference/index.js
 diff --git a/ui/reference/tactics.js b/ui/reference/tactics.js
 --- a/ui/reference/tactics.js
 +++ b/ui/reference/tactics.js
-@@ -46,7 +46,7 @@
-       l.blocks.some(b=>b.code.split(' ')[0] === name));
-     if (level.courseLibrary) {
-       const entry = level.courseLibrary.tactics.get(name);
--      return {name, ...entryMeaning(entry || {},lang), example:sample || entry?.example || name,
-+      return {name, ...(entry ? entryMeaning(entry,lang) : {description:def?.[zh ? 0 : 1] || name}), example:name === 'use' ? (zh ? 'use 你选择的表达式' : 'use your_witness') : sample || entry?.example || name,
-         firstAppearance:first?.id, origin:entry?.origin || first?.id};
-     }
-     return {name, description:def?.[zh ? 0 : 1] ?? name, example:sample || def?.[2] || name,
+@@ -53,8 +53,8 @@ export function tacticsFor(level, lang, all, docs = {}) {
+     const legacy = descriptions[name];
+     return {name, demonstration, ...(entry ? entryMeaning(entry, lang)
+       : {description:legacy?.[zh ? 0 : 1] || name}),
+-      example:demonstration?.command || sample || entry?.example || legacy?.[2] || name,
+-      firstAppearance:first?.id, origin:entry?.origin || docs[name]?.intro || first?.id};
++      example:name === 'use' && level.courseText ? (zh ? 'use 你选择的表达式' : 'use your_witness') : demonstration?.command || sample || entry?.example || legacy?.[2] || name,
++      firstAppearance:first?.id, origin:entry?.origin || (level.courseText ? first?.id : docs[name]?.intro || first?.id)};
+   });
+ }
+
 diff --git a/i18n/ui-words.js b/i18n/ui-words.js
 --- a/i18n/ui-words.js
 +++ b/i18n/ui-words.js
@@ -97,7 +99,7 @@ diff --git a/i18n/ui-words.js b/i18n/ui-words.js
    '本关难度':'Level difficulty', '简单':'Easy', '标准':'Standard', '困难':'Hard',
    '策略设置':'Block settings', '只显示适用规则':'Matching rules only',
    'Lean 证明工作室':'Lean Proof Studio', 'Lean 证明游戏':'Lean proof games', '课程':'Course', '世界':'World', '关卡':'Level',
-@@ -15,7 +18,7 @@
+@@ -15,7 +18,7 @@ export const english = {
    '证明画布':'Proof canvas', '开始证明':'Start proof', '题目声明':'Theorem statement', '整块 Lean 证明':'Lean proof',
    '输入 Lean 策略，例如 rfl':'Enter a tactic, such as rfl', '证明状态':'Proof state', '获取提示':'Get a hint',
    '下一关 →':'Next level →', '下一世界 →':'Next world →', '目标与条件':'Goals and hypotheses',
@@ -106,7 +108,7 @@ diff --git a/i18n/ui-words.js b/i18n/ui-words.js
    '重试检查':['Retry check','Retry'], '停止检查':'Stop checking',
    '浏览器存储不可用，本次学习记录仅保存在当前页面。':'Browser storage is unavailable. Progress will last for this session.',
    '提示':'Hint', '提示 · 请看这里':'Hint · Look here', '提示 · 示例':'Hint · Example',
-@@ -59,7 +62,7 @@
+@@ -59,7 +62,7 @@ export const english = {
    '证明通过后可保存策略。':'A proof must be verified by Lean before it can be saved as a block.',
    '请先用本关策略完成证明。':'Use steps from this level’s toolbox to make a reusable block.',
    '请输入策略名称。':'Name your block.', '策略名称已存在。':'A block already has this name. Choose another name.',
@@ -123,7 +125,7 @@ diff --git a/proof.js b/proof.js
  import { msg } from './i18n/ui.js';
  import { traceImport } from './runtime/trace-import.mjs';
 
-@@ -22,10 +23,14 @@
+@@ -22,10 +23,14 @@ function brickBoundaries(steps) {
    return {marks, startLines};
  }
 
@@ -140,7 +142,7 @@ diff --git a/proof.js b/proof.js
    const lines = body.replace(/\r\n?/g, '\n').split('\n');
    const anchors = trace ? ' [\n' + trace.marks.map(n => '    ' + n).join(',\n') + '\n  ]' : '';
    const source = prefix + lines.map(line => '    ' + line).join('\n')
-@@ -74,6 +79,7 @@
+@@ -74,6 +79,7 @@ function withoutIds(goals) {
  export function makeProofChecker(compile) {
    // Only open, kernel-backed intermediate states are replayed. A full Run
    // always elaborates the entire theorem and checks its own axiom report.
@@ -148,7 +150,7 @@ diff --git a/proof.js b/proof.js
    let cachedLevel;
    const previews = new Map();
    function remember(key, state) {
-@@ -90,10 +96,15 @@
+@@ -90,10 +96,15 @@ export function makeProofChecker(compile) {
        && steps.join('\n') === body;
      if (preview && traceable && previews.has(body)) return previews.get(body);
      const doc = proofDocument(level, body, traceable ? steps : undefined);
@@ -169,12 +171,14 @@ diff --git a/proof.js b/proof.js
 diff --git a/ui/game.js b/ui/game.js
 --- a/ui/game.js
 +++ b/ui/game.js
-@@ -1,3 +1,4 @@
+@@ -1,5 +1,6 @@
+ import { createSolutionBook } from './solution-book.js';
+ import { tacticName } from './reference/tactics.js';
 +import { witnessInput, showLessonTools } from '../course/proof-controls.js';
- import { availableCustom, blocksFromSource, builtInStep, choices, customParts, exactRewrite, moveStep, restoreDraft, serializeSteps, snapshotDraft } from './model.js';
+ import { availableCustom, blocksFromSource, builtInStep, choices, customParts, rewriteStep, moveStep, restoreDraft, serializeSteps, snapshotDraft } from './model.js';
  import { attachDrag, attachDrop, button, element, paintHints, shell } from './view.js';
  import { errorHint, goalHint, observedGoal } from './stage.js';
-@@ -222,6 +223,7 @@
+@@ -237,6 +238,7 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
      invalidate();
      persist();
      if (!composing) scheduleCheck({delay});
@@ -182,7 +186,7 @@ diff --git a/ui/game.js b/ui/game.js
      renderEditor();
      renderStage();
    }
-@@ -300,7 +302,11 @@
+@@ -315,7 +317,11 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
      syncBlocks();
      const next = draft.steps.slice();
      next.splice(boundary ?? next.length, 0, step);
@@ -194,7 +198,7 @@ diff --git a/ui/game.js b/ui/game.js
      if (draft.mode === 'blocks') revealStep(root, boundary ?? next.length - 1);
    }
 
-@@ -384,6 +390,7 @@
+@@ -397,6 +403,7 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
      $('[data-world]').textContent = msg('{world}　/　第 {n} 关', '{world} / Level {n}', {world:level.worldTitle || level.world, n:here.indexOf(index)+1});
      document.title = level.title + ' · ' + uiText(game.title);
      $('[data-title]').textContent = level.title;
@@ -202,17 +206,17 @@ diff --git a/ui/game.js b/ui/game.js
      $('[data-declaration]').textContent = (level.theoremHeader ?? level.statement).replace(/^theorem brickChallenge\b/, 'example');
      $('[data-intro]').textContent = level.intro || '';
      $('[data-intro]').hidden = !level.intro || $('[data-lesson-reading]').hasChildNodes();
-@@ -502,7 +509,8 @@
+@@ -515,7 +522,8 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
      input.select();
    }
 
--  function argSelect(block, selected, free, onChange, label, fixedMenu, context) {
-+  function argSelect(block, selected, free, onChange, label, fixedMenu, context, live = false) {
+-  function argSelect(block, selected, free, onChange, label, fixedMenu) {
++  function argSelect(block, selected, free, onChange, label, fixedMenu, live = false) {
 +    if (block.inputKind === 'witness') return witnessInput(root.ownerDocument, selected, label, onChange, live);
      const select = element('select', 'argument');
      select.setAttribute('aria-label', label);
-     const menu = fixedMenu || ruleOptions(block, context);
-@@ -559,7 +567,9 @@
+     const menu = fixedMenu || choices(block);
+@@ -562,7 +570,9 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
      })), level);
    }
 
@@ -220,9 +224,9 @@ diff --git a/ui/game.js b/ui/game.js
    function renderPalette() {
 +    witnessOnly = Boolean(level.proofPolicy?.startWithWitness && !draft.source.trim());
      refreshRuleFilter();
-     if (root.dataset.difficulty === 'hard' && rowMatches.length) {
-       rowMatches.splice(0).forEach(control => control.destroy());
-@@ -589,6 +599,7 @@
+     const palette = $('[data-palette]');
+     tooltips.hideWithin(palette);
+@@ -586,6 +596,7 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
        if (note.textContent) palette.append(note);
      }
      for (const item of level.blocks) {
@@ -230,18 +234,18 @@ diff --git a/ui/game.js b/ui/game.js
        const entry = element('div', 'palette-entry');
        const mode = root.dataset.difficulty || 'auto', easy = mode === 'easy';
        const filtered = ruleFilter.state !== 'off' && filterableRule(item);
-@@ -679,7 +690,7 @@
-           payload.precise = requestedChoice = null;
+@@ -651,7 +662,7 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
+           payload.free = manual;
            matched = null;
            update();
--        }, msg('{label}的参数', 'Argument for {label}', {label}), filtered ? args : undefined, paletteContext()));
-+        }, msg('{label}的参数', 'Argument for {label}', {label}), filtered ? args : undefined, paletteContext(), true));
+-        }, msg('{label}的参数', 'Argument for {label}', {label}), filtered ? args : undefined));
++        }, msg('{label}的参数', 'Argument for {label}', {label}), filtered ? args : undefined, true));
        }
        if (app) {
          let verifiedAt = useSaved ? savedArg?.verifiedAt : undefined;
-@@ -773,8 +784,10 @@
+@@ -748,8 +759,10 @@ export function mountGame(root, { levels, siteId, resources, checkProof, checkCu
      title.append(element('strong', '', label));
-     if (def?.code.includes('{arg}') && (!app || appMode === 'auto')) {
+     if (!isRewriteBlock(def) && def?.code.includes('{arg}') && (!app || appMode === 'auto')) {
        title.append(argSelect(def, step.argument, step.free === true, (arg, manual) => {
 +        const replacement = builtInStep(def,arg,manual);
 +        if (!replacement) return;
@@ -249,22 +253,24 @@ diff --git a/ui/game.js b/ui/game.js
 -        changed[i] = builtInStep(def, arg, manual);
 +        changed[i] = replacement;
          editSteps(changed);
-       }, msg('第 {n} 步的参数', 'Argument for step {n}', {n:i+1}), undefined, i === 0 ? level.context : liveOutcome?.rewriteContexts?.[i]));
+       }, msg('第 {n} 步的参数', 'Argument for step {n}', {n:i+1}), undefined));
      }
 diff --git a/ui/game.css b/ui/game.css
 --- a/ui/game.css
 +++ b/ui/game.css
-@@ -286,4 +286,6 @@
+@@ -286,6 +286,8 @@ body { margin:0; }
  .brick-game .pending-branch { border-inline-start:2px solid var(--detail); padding-inline-start:.45rem; }
  .brick-game .pending-branch[data-waiting] .branch-heading strong { color:var(--muted); }
 
 +.brick-game .witness-input { width: 100%; min-width: 4em; box-sizing: border-box; color: var(--ink); background-color: var(--panel); }
 +.brick-game .lesson-tools { margin: .35em 0; font-size: .86em; }
  .brick-game :is(.tactic-help,.new-tactic) a { color:var(--leaf); }
+
+ .brick-game .tactic-example { margin-top:.35rem; font-size:.83rem; }
 diff --git a/ui/goal-view.js b/ui/goal-view.js
 --- a/ui/goal-view.js
 +++ b/ui/goal-view.js
-@@ -137,12 +137,12 @@
+@@ -137,12 +137,12 @@ export function renderGoalStage(root, level, result, selected = 0) {
    const cursorClosed = !!result?.cursorClosed;
    const noCursor = !!result?.cursorUnavailable;
    const cursorPending = !!result?.cursorPending;
@@ -282,7 +288,7 @@ diff --git a/ui/goal-view.js b/ui/goal-view.js
 diff --git a/ui/view.js b/ui/view.js
 --- a/ui/view.js
 +++ b/ui/view.js
-@@ -91,7 +91,7 @@
+@@ -91,7 +91,7 @@ export function shell(root) {
            <div class="panel-title"><span class="panel-icon icon-goal" aria-hidden="true">⊢</span><h2>证明状态</h2>
              <div class="stage-actions"><button type="button" class="help" data-help>获取提示</button><button type="button" class="next" data-next hidden>下一关 →</button></div></div>
            <div class="stage-contents" tabindex="0" role="region" aria-label="目标与条件"><label class="branch-select" data-branch-wrap hidden>目标<select data-branch></select></label>

@@ -44,7 +44,7 @@ test('native engine map matches the new route and only links to valid prerequisi
   assert.equal(c.size,1);
   const map=courseMapData({levels,catalog:c,drafts:new Map(),lastVisits:new Map(),index:0});
   assert.equal(map.total,levels.length);
-  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,17);
+  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,29);
   for(const [a,b] of map.graph.edges) assert.ok(map.graph.nodes[a][1] < map.graph.nodes[b][1]);
   const entries=map.worlds.flatMap(w=>w.entries);
   for(const e of entries) for(const ref of e.references) assert.ok(byId.has(ref.id));
@@ -56,6 +56,10 @@ test('bilingual authored levels retain the same proofs, hints and unlocked refer
     const en=localizeLevel(l,null,'en'),zh=localizeLevel(l,null,'zh');
     assert.equal(en.courseTitle,'Abstract Algebra');assert.equal(zh.courseTitle,'抽象代数');
     assert.notEqual(en.title,zh.title);assert.ok(en.intro && zh.intro && en.conclusion && zh.conclusion,l.id);
+    for (const solution of l.solutions) {
+      assert.ok(solution.title.en && solution.title.zh && solution.note.en && solution.note.zh,l.id);
+      assert.ok(l.fixtures.valid.includes(solution.proof),l.id+' displays an unverified solution');
+    }
     assert.equal(localizeLevel(l,null,'fr').courseLocale,'en');
     assert.doesNotMatch(l.prelude,/^\s*(?:import\s+Mathlib|axiom\s)|\b(?:sorry|admit)\b/mu,l.id);
     for (const body of l.fixtures.valid) {

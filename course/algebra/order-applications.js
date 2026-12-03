@@ -1,3 +1,4 @@
+import {primeSize} from './theory.js';
 import { algebraWorld } from './lesson.js';
 import { cyclicLevels, powerPredicates } from './cyclic.js';
 import { groupResults } from './foundations.js';
@@ -65,7 +66,7 @@ theorem fullSizeCovers {G : Type} [Group G] {H : G → Prop} (table : CosetTable
   rw [eqn]
   exact table.covers_group x
 
-def PrimeSize (p : Nat) : Prop := 2 ≤ p ∧ ∀ d : Nat, d ∣ p → d = 1 ∨ d = p`;
+${primeSize}`;
 
 export const orderApplicationLevels = algebraWorld({
   id:'algebra-order-applications', title:['元素阶与素数阶群','Element orders and prime-order groups'],

@@ -16,6 +16,6 @@
     "start": "node scripts/serve.mjs"
   },
   "dependencies": {
-    "lean4bricks": "https://codeload.github.com/ai4mathproject/lean4bricks/tar.gz/2f4d31fa0ad4ea9579048cf56091cc44f04a85dd"
+    "lean4bricks": "https://codeload.github.com/ai4mathproject/lean4bricks/tar.gz/0deab0dfb3a3caeeb2c0fb9332597382cff200b7"
   }
 }

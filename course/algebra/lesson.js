@@ -50,11 +50,18 @@ const chapters = {
 export function algebraWorld({ id, title, description = chapters[id], prelude = '', uses = [], afterUses = '', lessons }) {
   const imported = [prelude, ...uses.map(fact => fact.source), afterUses].filter(Boolean).join('\n\n');
   const chapterFacts = [];
+  const extensions = [];
+  let activePrefix = imported, packedFacts = 0;
   return lessons.map((lesson, index) => {
+    if (lesson.extend) {
+      activePrefix = [activePrefix, ...chapterFacts.slice(packedFacts).map(f => f.source), lesson.extend].filter(Boolean).join('\n\n');
+      packedFacts = chapterFacts.length;
+      extensions.push(lesson.extend);
+    }
     const levelId = id + '-' + (lesson.number ?? index + 1);
     const signature = [lesson.binders, ':', lesson.goal].filter(Boolean).join(' ');
     const body = lesson.steps.join('\n');
-    const librarySource = [prelude, afterUses, lesson.prelude].filter(Boolean).join('\n\n');
+    const librarySource = [prelude, afterUses, ...extensions, lesson.prelude].filter(Boolean).join('\n\n');
     const stepHints = lesson.steps.map((step, n) => ({
       trigger: 'help', anchor: 'toolbox', kind: 'example',
       text: step, sourcePrefix: lesson.steps.slice(0, n).join('\n'),
@@ -76,8 +83,8 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
       name: lesson.name, declaration, signature: declaration, origin: levelId,
       source: 'theorem ' + declaration + ' := by\n' + lesson.steps.map(s => '  ' + s).join('\n'),
     };
-    const levelPrelude = [imported, ...chapterFacts.map(fact => fact.source), lesson.prelude].filter(Boolean).join('\n\n');
-    const prefix = lesson.prelude || lesson.packFull ? levelPrelude : imported;
+    const levelPrelude = [activePrefix, ...chapterFacts.slice(packedFacts).map(fact => fact.source), lesson.prelude].filter(Boolean).join('\n\n');
+    const prefix = lesson.prelude || lesson.packFull ? levelPrelude : activePrefix;
     const level = {
       id: levelId, gameId: 'algebra', gameTitle: courseTitle[0], world: title[0],
       courseText, ...courseText.zh, courseLocale: 'zh', context: theoremBinders(theoremHeader),
@@ -87,6 +94,8 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
 
       prelude:withWitnessSyntax(levelPrelude), packPrelude: prefix ? withWitnessSyntax(prefix) : '',
       fixtures: {valid: [body], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
+      solutions: [{title:{zh:'参考证明', en:'Reference proof'},
+        note:{zh:lesson.hint[0], en:lesson.hint[1]}, proof:body}],
       priorTheorems: [...uses, ...chapterFacts], librarySource, provedTheorem,
     };
     if (provedTheorem) chapterFacts.push(provedTheorem);
