@@ -1,9 +1,12 @@
+import {densePolynomials,rootTail} from './polynomial-theory.js';
+import {polynomialWorld} from './polynomials.js';
+import {factsOf} from './extension-world.js';
 import {extensionWorld,exercise} from './extension-world.js';
 import {fieldPrelude} from './simple-extensions.js';
 import {fieldModel} from './field-models.js';
 import {twoElementField} from './factor-polynomial-theory.js';
 import {subfieldDefinitions} from './splitting-theory.js';
-import {smallFieldModel,finiteFixedSets,generalCounting,sizeOfFixedSubfield,fieldPowerLaw,finiteArithmetic,splittingFieldSize} from './finite-field-theory.js';
+import {smallFieldModel,rootsOfPowers,finiteFixedSets,generalCounting,sizeOfFixedSubfield,fieldPowerLaw,finiteArithmetic,splittingFieldSize} from './finite-field-theory.js';
 
 export const finiteFieldsWorld=extensionWorld({key:'finite-fields',title:['有限域与 Frobenius','Finite fields and Frobenius'],
   description:['从四元域中的逆元走到十六元域的不动点，再用幂与维数判定子域。','Compute inverses in four elements and fixed points in sixteen, then use powers and dimension to classify subfields.'],
@@ -34,12 +37,15 @@ export const finiteFieldsWorld=extensionWorld({key:'finite-fields',title:['有�
     exercise(['反向构造子域','若 d∣m，则 pᵈ−1 整除 pᵐ−1。循环群的根数和前面的加零步骤给出恰好 pᵈ 个不动点。自己选一个子域作为见证，完成子域判别法。'],
       ['Construct the subfield in the converse','If d divides m, then pᵈ−1 divides pᵐ−1. Counting roots in the cyclic multiplicative group and adjoining zero yields pᵈ fixed elements. Choose the right subfield as a witness.'],
       {extend:sizeOfFixedSubfield,binders:'{K : Type} [Field K] {p d m : Nat} (prime : 1<p) (positive : 0<d) (total : NumberOf (fun _ : K => True) (p^m)) (space : FiniteSpaceCount K) (roots : CyclicRootCount K (p^m)) (F : FrobeniusPowers K p)',goal:'(∃ S : SubfieldIn K, NumberOf S.mem (p^d)) ↔ d∣m',
-        hint:['取 d 次 Frobenius 的不动子域。fixedSize 从整除条件、循环群的根数和多项式根集得到计数。','Take the fixed subfield of the d-fold Frobenius. fixedSize counts it from the divisibility and the cyclic root count.'],takeaway:['𝔽ₚᵐ 中含 𝔽ₚᵈ 当且仅当 d∣m。任何这么大的子域都必须是 Xᵖᵈ−X 的整套根。','𝔽ₚᵐ contains a subfield of order pᵈ exactly when d divides m. Any such subfield has to contain the full root set of X to the power pᵈ minus X.'],
+        hint:['取 d 次 Frobenius 的不动子域。fixedSize 从整除条件、循环群的根数和多项式根集得到计数。','Take the fixed subfield of the d-fold Frobenius. fixedSize counts it from the divisibility and the cyclic root count.'],takeaway:['pᵐ 元域中有 pᵈ 元子域当且仅当 d∣m。它恰是方程 x^(pᵈ)=x 的全部解。','A field of order pᵐ has a subfield of order pᵈ exactly when d divides m. The subfield is the entire solution set of x^(pᵈ)=x.'],
         steps:['constructor','rintro ⟨S, size⟩','exact subfieldForcesDivisibility prime total space S size','intro div','use fixedSubfield (F.power d)','exact fixedSize prime positive roots F div'],invalid:['constructor\nrintro ⟨S, size⟩\nexact size']}),
     exercise(['十六元域只有这一个四元子域','给定任意有四个元素的子域 S。有限域中的 x 满足 xᑫ=x。先证明 S 包含于前面求出的不动点集，再用两个集合都有四个元素得到反向包含。'],
       ['Prove uniqueness of the subfield of order four','Take any four-element subfield S. Every element of a finite field satisfies xᑫ=x. Prove containment in the fixed set you computed, then use equal finite sizes to reverse the inclusion.'],
       {extend:fieldPowerLaw,binders:'(S : SubfieldIn Sixteen) (size : NumberOf S.mem 4)',goal:'∀ x, S.mem x ↔ x.root=0',
         hint:['fieldCardExponent 是用非零元素的排列与乘积证明的。equalByCount 用相同的基数封住最后一个方向。','fieldCardExponent follows by permuting and multiplying the nonzero elements. Use equalByCount to reverse containment.'],takeaway:['唯一四元子域由全部 a+0β 组成。其余十二个元素在四次 Frobenius 下移动。','All elements a+0β form the unique four-element subfield. The other twelve move under fourth powering.'],
         steps:['have inc (x : Sixteen) (h : S.mem x) : fourth16 x=x := (quarticPower x).symm.trans (fieldCardExponent S 4 size x h)','have reverse := equalByCount size fixedFourSize inc','intro x','constructor','intro hx','exact (fourFixedIff x).mp (inc x hx)','intro hz','exact reverse x ((fourFixedIff x).mpr hz)'],invalid:['intro x\nconstructor\nintro hx\nexact hx']}),
+    exercise(['为什么乘法群有一个生成元？','有限阿贝尔群存在一个元素 g，其阶等于全群的指数 e。清单中是一个周期的 e 个不同幂。每个非零域元素都是 Xᵉ−1 的根。若清单遗漏一个非零元素，会有多少个不同的根？用根数上界证明它们全是 g 的幂。'],
+      ['Why does one element generate the multiplicative group?','In a finite abelian group some g attains the exponent e. List its e distinct powers in one period. Every nonzero field element is a root of Xᵉ−1. If a nonzero element were missing, how many distinct roots would there be? Use the root bound to show all are powers of g.'],
+      {extend:[densePolynomials,...factsOf(polynomialWorld,'remainingRoots').map(f=>f.source),rootTail,...factsOf(polynomialWorld,'rootCountStep','rootCount').map(f=>f.source),rootsOfPowers].join('\n\n'),binders:'{K : Type} [Field K] (g : K) (k : Nat) (xs : List K) (distinct : xs.Nodup) (period : xs.length=k+1) (nonzero : ∀ x,x∈xs → x≠0) (listed : ∀ x,x∈xs → ∃ j : Nat,g^j=x) (exponent : ∀ x : K,x≠0 → x^(k+1)=1) (x : K) (nz : x≠0)',goal:'∃ j : Nat,g^j=x',hint:['用 exponentListCovers 将 x 放入这张幂表。它对假想缺失的元素使用上一世界所证的多项式根数界。','Put x on the list using exponentListCovers, which applies the polynomial root bound to a supposed missing element.'],takeaway:['有限域的乘法群循环；同一证明适用于任意域乘法群的有限子群，将根的条件限制在该子群即可。','A finite field has cyclic multiplicative group. The same proof works for any finite subgroup of the multiplicative group of a field.'],steps:['apply listed x','exact exponentListCovers k xs distinct period nonzero exponent x nz'],invalid:['use 0\nrfl']}),
   ],
 });

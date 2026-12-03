@@ -15,7 +15,7 @@ export const ringsWorld = extensionWorld({
       intro:['模 6 的钟面已经有加法。现在把两个读数相乘，再取余数。选两个非零的读数，使它们的积回到 0。这样的现象在整数里发生过吗？','The six-hour clock already has addition. Now multiply two readings and take the remainder. Choose two nonzero readings whose product lands on zero. Could that happen in the integers?'],
       hint:['试着把 6 拆成两个都小于 6 的因子。填好两个见证后才核算。','Factor 6 into two smaller positive integers. Enter both witnesses before checking the arithmetic.'],
       takeaway:['同一个集合可以同时带有加法和乘法。不同的非零输入相乘可能归零。','One set can carry both addition and multiplication. Nonzero factors can have zero product.'],
-      goal:'∃ a b : Fin 6, a ≠ 0 ∧ b ≠ 0 ∧ a*b=0', steps:['use 2','use 3','decide'],invalid:['use 1\nuse 5\ndecide'],
+      goal:'∃ a b : Fin 6, a ≠ 0 ∧ b ≠ 0 ∧ a*b=0', steps:['use 2','use 3','decide'],alternatives:[{title:['交换两个因子','Swap the two factors'],note:['模 6 的乘法交换，3 和 2 也给出零乘积。','Multiplication modulo six commutes, so 3 and 2 also give a zero product.'],steps:['use 3','use 2','decide']}],invalid:['use 1\nuse 5\ndecide'],
     },
     {
       title:['左右分配各用哪条公理？','Distribute from each side'],

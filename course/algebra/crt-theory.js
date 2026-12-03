@@ -1,4 +1,4 @@
-export const crtDefinitions = `instance {R S : Type} [RingLaws R] [RingLaws S] : RingLaws (R × S) where
+export const productRing = `instance {R S : Type} [RingLaws R] [RingLaws S] : RingLaws (R × S) where
   add x y := (x.1+y.1,x.2+y.2)
   neg x := (-x.1,-x.2)
   mul x y := (x.1*y.1,x.2*y.2)
@@ -9,7 +9,9 @@ export const crtDefinitions = `instance {R S : Type} [RingLaws R] [RingLaws S] :
   neg_add a := Prod.ext (RingLaws.neg_add a.1) (RingLaws.neg_add a.2)
   mul_assoc a b c := Prod.ext (RingLaws.mul_assoc a.1 b.1 c.1) (RingLaws.mul_assoc a.2 b.2 c.2)
   mul_add a b c := Prod.ext (RingLaws.mul_add a.1 b.1 c.1) (RingLaws.mul_add a.2 b.2 c.2)
-  add_mul a b c := Prod.ext (RingLaws.add_mul a.1 b.1 c.1) (RingLaws.add_mul a.2 b.2 c.2)
+  add_mul a b c := Prod.ext (RingLaws.add_mul a.1 b.1 c.1) (RingLaws.add_mul a.2 b.2 c.2)`;
+
+export const crtDefinitions = `${productRing}
 
 def meetIdeal {R : Type} [RingLaws R] (I J : Ideal R) : Ideal R where
   mem x := I.mem x ∧ J.mem x

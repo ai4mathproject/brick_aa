@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
+import {gunzipSync} from 'node:zlib';
 import test from 'node:test';
 import {levels as catalog} from '../dist/course/levels.js';
 import {worlds} from '../dist/course/algebra/map.js';
@@ -44,11 +45,29 @@ test('native engine map matches the new route and only links to valid prerequisi
   assert.equal(c.size,1);
   const map=courseMapData({levels,catalog:c,drafts:new Map(),lastVisits:new Map(),index:0});
   assert.equal(map.total,levels.length);
-  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,36);
+  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,50);
+  for (const [i,w] of worlds.entries()) {
+    for (const peer of worlds.slice(i+1).filter(p=>p.y===w.y))
+      assert.ok(Math.abs(peer.x-w.x)>=map.graph.width,w.name+' overlaps '+peer.name);
+  }
   for(const [a,b] of map.graph.edges) assert.ok(map.graph.nodes[a][1] < map.graph.nodes[b][1]);
   const entries=map.worlds.flatMap(w=>w.entries);
   for(const e of entries) for(const ref of e.references) assert.ok(byId.has(ref.id));
   assert.ok(entries.find(e=>e.id==='algebra-lagrange-4').references.some(ref=>ref.id==='algebra-cosets-6'));
+});
+test('all 33 planned ring, field and module worlds are playable in syllabus order',()=>{
+  const planned=[
+    'rings','domain','modring','ringmaps','factor-ring','prime-ideals','crt','polynomials','irreducible','fractions',
+    'vector-spaces','modules','simple-extensions','field-degree','splitting','finite-fields','galois','cyclotomic','radicals',
+    'factorization','pid-modules','localization','noetherian','groebner','spectrum','integral-closure','tensor','local-generators',
+    'matrix-rings','quaternions','simple-modules','semisimple','representations',
+  ];
+  assert.deepEqual(worlds.slice(17).map(world=>world.name),planned);
+  for (const name of planned) {
+    const chapter=levels.filter(level=>level.worldId==='aa-'+name);
+    assert.ok(chapter.length,name+' has no playable lessons');
+    assert.equal(new Set(chapter.map(level=>level.title)).size,chapter.length,name);
+  }
 });
 test('bilingual authored levels retain the same proofs, hints and unlocked reference library',()=>{
   const earlier=new Set();
@@ -73,9 +92,29 @@ test('bilingual authored levels retain the same proofs, hints and unlocked refer
       prefix=[prefix,line].filter(Boolean).join('\n');
     }
     const model=levelReference(l,levels,undefined,'en');
-    assert.equal(model.theorems.length,l.priorTheorems.length,l.id);
-    for(const f of model.theorems) assert.ok(earlier.has(f.origin),l.id+' unlocks '+f.name+' too early');
+    const earned=model.theorems.filter(f=>!f.localHypothesis);
+    assert.equal(earned.length,l.priorTheorems.length,l.id);
+    for(const f of earned) assert.ok(earlier.has(f.origin),l.id+' unlocks '+f.name+' too early');
+    for(const f of model.theorems.filter(f=>f.localHypothesis)) {
+      assert.ok(l.context.some(row=>row.split(':')[0].trim()===f.localHypothesis),l.id+' has no hypothesis for '+f.name);
+      assert.ok(f.meaning.zh && f.meaning.en,l.id);
+    }
     earlier.add(l.id);
+  }
+});
+test('major supplied theorems display their Lean statements and local names in both languages',()=>{
+  for(const [id,name,formula] of [
+    ['algebra-noetherian-4','hilbert','Noetherian (PolynomialAlgebra R Unit)'],
+    ['algebra-local-generators-1','nakayama','FinitelyGenerated R M'],
+    ['algebra-radicals-7','rules.radicals','SolvableByRadicals quinticRat ↔ Solvable5 H'],
+  ]) {
+    const level=byId.get(id);
+    for(const lang of ['zh','en']) {
+      const card=levelReference(level,levels,undefined,lang).theorems.find(t=>t.name===name);
+      assert.ok(card && card.signature.includes(formula),id);
+      assert.equal(card.descriptionLang,lang);
+      assert.equal(card.description,card.meaning[lang]);
+    }
   }
 });
 test('deployed entry, current upstream trace module and pack catalog are present',async()=>{
@@ -87,6 +126,23 @@ test('deployed entry, current upstream trace module and pack catalog are present
   for(const l of levels.filter(l=>l.packPrelude)) assert.ok(packed.has(l.id),l.id);
   const trace=await readFile(new URL('../dist/runtime/trace-module.mjs',import.meta.url),'utf8');
   assert.ok(trace.length>1000);
+});
+
+test('all deployed Lean import regions fit the wasm32 address space',async()=>{
+  const {catalog}=await import('../dist/packs/catalog.mjs');
+  const {tracePack}=await import('../dist/runtime/trace-module.mjs');
+  function verify(entries,compressed) {
+    const data=gunzipSync(compressed);
+    for(const {path,offset,bytes} of entries) {
+      assert.equal(data.toString('ascii',offset,offset+5),'olean',path);
+      const base=data.readUInt32LE(offset+80);
+      assert.ok(base+bytes < 2**32,path+' wraps past the end of the wasm32 address space');
+    }
+  }
+  verify(tracePack.entries,Buffer.from(tracePack.gzip,'base64'));
+  for(const pack of catalog.packs) {
+    verify(pack.entries,await readFile(new URL('../dist/packs/'+pack.name+'.pack.gz',import.meta.url)));
+  }
 });
 
 test('every toolbox is scoped to its teaching route and witness arguments are learner input',()=>{

@@ -13,6 +13,34 @@ const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 
 // A version bump invalidates modules if the Lean wrapper or artifact layout changes.
 const packFormat=1;
+
+// The pinned compiler's packed olean_header stores the wasm32 base at byte 80.
+// Lean hashes the module name to choose this address. A wrapped end pointer
+// prevents region_reader from recognizing pointers into its own import.
+function fitsWasm32(bytes) {
+  if (bytes.length<84 || bytes.toString('ascii',0,5)!=='olean' || ![2,3].includes(bytes[5])) {
+    throw new Error('Unrecognized compacted Lean module header');
+  }
+  return bytes.readUInt32LE(80)+bytes.length < 2**32;
+}
+
+async function readCachedPack(cache, baseName, prefixHash) {
+  try {
+    const info=JSON.parse(await readFile(join(cache,baseName+'.json'),'utf8'));
+    if ((info.packFormat ?? 1)!==packFormat || info.prefixHash!==prefixHash ||
+        !new RegExp('^'+baseName+'(?:R[1-9][0-9]*)?$').test(info.name) ||
+        !Array.isArray(info.entries) || !Array.isArray(info.scope)) return null;
+    const zip=await readFile(join(cache,info.name+'.pack.gz'));
+    if (info.compressedHash!==digest(zip)) return null;
+    const packed=gunzipSync(zip);
+    const fits=info.entries.every(({offset,bytes})=>fitsWasm32(packed.subarray(offset,offset+bytes)));
+    return {info,zip,fits};
+  } catch (error) {
+    if (error.code==='ENOENT' || error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
 async function cacheFile(path, data) {
   const temp=path+'.'+randomUUID()+'.tmp';
   try {await writeFile(temp,data);await rename(temp,path);}
@@ -51,6 +79,7 @@ export async function buildCoursePacks(levels, engine, cacheRoot, out) {
     const traceParts=[],traceEntries=[];let traceOffset=0;
     for(const suffix of ['.olean','.ir','.ir.sig']) {
       const path=traceName+suffix, bytes=await readFile(join(scratch,path));
+      if (!fitsWasm32(bytes)) throw new Error(path+' exceeds the wasm32 address space');
       traceEntries.push({path,offset:traceOffset,bytes:bytes.length});traceParts.push(bytes);traceOffset+=bytes.length;
     }
     const siteRuntime=join(out,'../runtime');
@@ -60,15 +89,15 @@ export async function buildCoursePacks(levels, engine, cacheRoot, out) {
       entries:traceEntries,gzip:gzipSync(Buffer.concat(traceParts),{level:9}).toString('base64')
     })+';\n');
     async function compile([prefix,levelIds]) {
-      const prefixHash=digest(prefix), name='BrickPrefix'+prefixHash.slice(0,16);
-      const file=name+'.pack.gz', infoFile=join(cache,name+'.json');
-      let info, zip;
-      try {
-        [info,zip]=await Promise.all([readFile(infoFile,'utf8').then(JSON.parse),readFile(join(cache,file))]);
-        if ((info.packFormat ?? 1) !== packFormat || info.compressedHash !== digest(zip) || info.prefixHash !== prefixHash ||
-            !Array.isArray(info.entries) || !Array.isArray(info.scope)) info=null;
-      } catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
-      if (!info) {
+      const prefixHash=digest(prefix), baseName='BrickPrefix'+prefixHash.slice(0,16);
+      const cached=await readCachedPack(cache,baseName,prefixHash);
+      if (cached?.fits) {
+        await writeFile(join(out,cached.info.name+'.pack.gz'),cached.zip);
+        return {...cached.info,levelIds};
+      }
+      const first=cached ? Number(cached.info.name.slice(baseName.length+1))+1 : 0;
+      for (let attempt=first;attempt<first+8;attempt++) {
+        const name=attempt ? baseName+'R'+attempt : baseName;
         await writeFile(join(scratch,name+'.lean'),'module\n@[expose] public section\n'+prefix+'\nend\n');
         await run(process.execPath,[compiler,'--compile',scratch,name],{maxBuffer:4*1024*1024}).catch(error=>{
           throw Error('Failed to compile '+levelIds.join(', ')+'\n'+error.stdout+'\n'+error.stderr);
@@ -78,14 +107,18 @@ export async function buildCoursePacks(levels, engine, cacheRoot, out) {
           const path=name+suffix, bytes=await readFile(join(scratch,path));
           parts.push(bytes);entries.push({path,offset,bytes:bytes.length});offset+=bytes.length;
         }
-        zip=gzipSync(Buffer.concat(parts),{level:9});
+        if (!parts.every(fitsWasm32)) continue;
+        const zip=gzipSync(Buffer.concat(parts),{level:9});
         const scope=prefix.split('\n').filter(line=>/^(?:local |variable |set_option |attribute \[local)/u.test(line) ||
           (line.startsWith('open ') && !line.endsWith(' in')));
-        info={packFormat,name,worlds:[],prefixLength:prefix.length,prefixHash,scope:[...new Set(scope)],entries,compressedHash:digest(zip)};
-        await cacheFile(join(cache,file),zip); await cacheFile(infoFile,JSON.stringify(info));
+        const info={packFormat,name,worlds:[],prefixLength:prefix.length,prefixHash,scope:[...new Set(scope)],entries,compressedHash:digest(zip)};
+        const file=name+'.pack.gz';
+        await cacheFile(join(cache,file),zip);
+        await cacheFile(join(cache,baseName+'.json'),JSON.stringify(info));
+        await writeFile(join(out,file),zip);
+        return {...info,levelIds};
       }
-      await writeFile(join(out,file),zip);
-      return {...info,levelIds};
+      throw new Error('No wasm32 import address available for '+levelIds.join(', '));
     }
     const items=[...sources], packs=[];
     for(let i=0;i<items.length;i+=2) packs.push(...await Promise.all(items.slice(i,i+2).map(compile)));

@@ -163,3 +163,9 @@ theorem sameSmall {K : Type} [Field K] (g : Polynomial K) (d : Nat) (bound : Bel
 theorem onPolynomialClass {K : Type} [CommRing K] (g : Polynomial K) {P : ModPolynomial g → Prop}
     (q : ModPolynomial g) (cases : ∀ f, P (eqClass g f)) : P q := Quotient.inductionOn q cases
 end PolyCoordinates`;
+
+export const zeroScalarAction = `theorem moduleZeroScalarValue {R M : Type} [RingLaws R] [RingWithOne R] [AdditiveGroup M] [LeftModule R M]
+    (r : R) : r • (0:M)=0 := by
+  have eq := LeftModule.smul_add r (0:M) 0
+  rw [AdditiveGroup.zero_add] at eq
+  exact additiveCancel (eq.symm.trans (additiveRightZero _).symm)`;

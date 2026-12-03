@@ -1,14 +1,15 @@
 import {exercise,extensionWorld} from './extension-world.js';
 import {fieldPrelude} from './simple-extensions.js';
 import {densePolynomials} from './polynomial-theory.js';
-import {factorExamples,factorTools} from './factor-polynomial-theory.js';
+import {factorExamples,factorTools,eisensteinCriterion} from './factor-polynomial-theory.js';
 import {primeSize} from './theory.js';
-import {towerCoordinates,basedFields,countingObstruction,quadraticSteps,enclosureAndLines,cubicConstruction} from './field-degree-theory.js';
+import {towerCoordinates,finiteDegreeRelations,basedFields,countingObstruction,quadraticSteps,enclosureAndLines,cubicConstruction} from './field-degree-theory.js';
 
 export const bases='{K L E I J : Type} [Field K] [Field L] [Field E] (i : RingEmbedding K L) (j : RingEmbedding L E) (A : ElementList I) (B : ElementList J) (U : FieldBasis i A) (V : FieldBasis j B)';
 const nested='coordinatesSum (chainEmbedding i j) (pairTable B A) (fun p => j.toFun (U.vectors p.2)*V.vectors p.1)';
+import {scalarSums} from './matrix-theory.js';
 const cubicRules=[densePolynomials,factorTools,primeSize,factorExamples,
-  'def EisensteinCriterion : Prop := ∀ (f : DenseNonzero Int) (p : Nat), EisensteinAt p f → Irreducible (toRationalPolynomial f)',cubicConstruction].join('\n\n');
+  eisensteinCriterion,cubicConstruction].join('\n\n');
 export const degreeWorld=extensionWorld({key:'field-degree',title:['扩张次数、塔式公式与尺规','Extension degrees, towers and constructions'],
   description:['把两层基排列成矩形，用所得次数排除尺规倍立方。','Arrange two bases into a rectangle and use its size to rule out duplicating the cube.'],position:[90,20],requires:['simple-extensions','vector-spaces'],prelude:fieldPrelude+'\n\n'+towerCoordinates,lessons:[
     exercise(['两层坐标为什么能张成？','域扩张 E/K 的次数是 E 作为 K 向量空间的维数。在 K⊆L⊆E 中，先把 x 按 E/L 的基展开，再将每个系数按 L/K 的基展开。把所得矩形表还原为 x。','towerExpansion 把双重求和分组。先还原每行，再还原最外的一次展开。','所有两层基向量的乘积张成 E。'],
@@ -41,5 +42,10 @@ export const degreeWorld=extensionWorld({key:'field-degree',title:['扩张次数
       ['Prove cube duplication impossible','A cube with twice unit volume needs an edge x with x³=2. Eisenstein gives irreducibility of X³−2. The simple-extension degree theorem identifies the degree of the generated field with the minimal polynomial degree via the remainder basis. Combine these results with the tower obstruction.','Assume a construction and place its edge in one tower. Use X³−2 in the simple-extension degree theorem.','The obstruction is that three cannot divide any power of two.'],
       {extend:cubicRules,binders:'(eisenstein : EisensteinCriterion) (simple : SimpleExtensionDegree) (dimension : DimensionInvariant)',goal:'¬ CanDoubleCube',
         steps:['rintro ⟨E, i, xs, drawing, x, inside, cube⟩','obtain ⟨L, T, z, volume⟩ := cubeInPastTower i (drawnEnclosed i drawing) x inside cube','have irr := eisenstein cubicTwo 2 cubeTest','obtain ⟨M, lower, upper, deg, same⟩ := simple T.total cubicOverQ irr z (cubicVanishes _ z volume)','exact noCubicIntermediate T lower upper deg same dimension'],invalid:['intro drawing\nexact drawing']}),
+    exercise(['有限扩张一定代数吗？','若 [E:K]=n，任意 n+1 个向量线性相关。对一个给定的 a∈E，挑哪 n+1 个向量，才能把线性关系直接读为在 a 处消失的非零多项式？'],
+      ['Why is every finite extension algebraic?','In dimension n any n+1 vectors are dependent. For a given a in E, choose n+1 vectors so that the dependence gives a nonzero polynomial vanishing at a.'],
+      {extend:scalarSums+'\n\n'+finiteDegreeRelations,binders:'{K E : Type} [Field K] [Field E] (i : RingEmbedding K E) (n : Nat) (dimensionBound : BoundByDimension i n) (a : E)',goal:'finiteLinearRelation i a',
+        hint:['取 1,a,…,aⁿ。至少一个系数非零，线性组合为零。','Use 1,a,…,aⁿ. At least one coefficient is nonzero and the sum is zero.'],takeaway:['有限扩张必代数。反方向失败：ℚ 的代数闭包包含每个 Xⁿ−2 的根（n≥1），Eisenstein 给出无界的次数，故代数闭包不是有限扩张。','Finite extensions are algebraic. The algebraic closure of ℚ contains roots of Xⁿ−2 for every n≥1. Eisenstein gives unbounded degrees, so this algebraic extension is infinite.'],
+        steps:['obtain ⟨c, nonzero, relation⟩ := dimensionBound (fun j => a^j.val)','use n+1','use c','exact ⟨nonzero, relation⟩'],invalid:['use 0\nuse fun _ => 0\nconstructor\nintro j']}),
   ],
 });

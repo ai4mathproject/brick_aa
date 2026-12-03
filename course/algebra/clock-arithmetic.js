@@ -24,3 +24,30 @@ theorem inverseToBezout {n a : Nat} {u : Int} (h : ((a:Int)*u) % n = 1 % (n:Int)
   have dvd := Int.dvd_iff_emod_eq_zero.mpr (Int.emod_eq_emod_iff_emod_sub_eq_zero.mp h)
   obtain ⟨k, eq⟩ := dvd
   exact ⟨-k, by rw [Int.mul_neg]; omega⟩`;
+
+export const characteristic = `open Lean.Grind
+attribute [local instance] Semiring.natCast
+theorem splittingPrimeFactors {p : Nat} (pos : 1<p) (law : ∀ a b : Nat,p∣a*b → p∣a ∨ p∣b) : PrimeSize p := by
+  constructor
+  · exact pos
+  · rintro d ⟨k,eq⟩
+    have pd : p∣d*k := eq ▸ Nat.dvd_refl p
+    rcases law d k pd with left|right
+    · right
+      exact Nat.dvd_antisymm ⟨k,eq⟩ left
+    · have kp : k=p := Nat.dvd_antisymm ⟨d,eq.trans (Nat.mul_comm ..)⟩ right
+      rw [kp] at eq
+      left
+      exact Nat.eq_of_mul_eq_mul_right (Nat.zero_lt_of_lt pos) (eq.symm.trans (Nat.one_mul p).symm)
+
+theorem characteristicFactor {K : Type} [Field K] (p : Nat) (kernel : ∀ n : Nat, (n:K)=0 ↔ p∣n)
+    (a b : Nat) (divides : p∣a*b) : p∣a ∨ p∣b := by
+  have product := (kernel _).mpr divides
+  rw [Semiring.natCast_mul] at product
+  exact (Field.of_mul_eq_zero product).imp (kernel a).mp (kernel b).mp
+
+theorem characteristicNotOne {K : Type} [Field K] (p : Nat) (kernel : ∀ n : Nat, (n:K)=0 ↔ p∣n) : p≠1 := by
+  intro h
+  have bad := (kernel 1).mpr (h ▸ Nat.dvd_refl 1)
+  rw [Semiring.natCast_one] at bad
+  exact Field.zero_ne_one bad.symm`;

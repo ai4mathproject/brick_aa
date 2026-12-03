@@ -216,3 +216,6 @@ theorem lowFour (P : Nat → Prop) (h0 : P 0) (h1 : P 1) (h2 : P 2) (h3 : P 3) (
   | n+4 => omega
 theorem evenBelow : ∀ i, i<quarticTwo.degree → (2:Int) ∣ quarticTwo.coeff i := by
   apply lowFour <;> decide`;
+
+export const eisensteinCriterion = `def EisensteinCriterion : Prop := ∀ (f : DenseNonzero Int) (p : Nat),
+  EisensteinAt p f → Irreducible (toRationalPolynomial f)`;

@@ -1,5 +1,5 @@
 import {extensionWorld, exercise} from './extension-world.js';
-import {clockArithmetic} from './clock-arithmetic.js';
+import {clockArithmetic,characteristic} from './clock-arithmetic.js';
 import {residueTheory} from './residues.js';
 import {unitPermutation, primeUnits} from './unit-powers.js';
 
@@ -20,7 +20,7 @@ export const modRingWorld = extensionWorld({
       intro:['找整数 u,v 使 5u+12v=1。把这个等式放到模 12 的钟面上，第二项会消失。哪个系数就是 5 的乘法逆元？','Find integers u,v with 5u+12v=1. Modulo 12 the second term disappears. Which coefficient is an inverse of 5?'],
       hint:['沿 12=2·5+2，5=2·2+1 反向代入。可以填写负系数。','Work backwards through 12=2·5+2 and 5=2·2+1. Negative coefficients are allowed.'],
       takeaway:['扩展欧几里得算法把最大公因数写成整数线性组合。一个逆元是 5，因为 5·5−12·2=1。','The extended Euclidean algorithm writes a gcd as an integer linear combination. Five is an inverse since 5·5−12·2=1.'],
-      goal:'∃ u v : Int, 5*u+12*v=1',steps:['use 5','use (-2)','decide'],invalid:['use 2\nuse 1\ndecide'],
+      goal:'∃ u v : Int, 5*u+12*v=1',steps:['use 5','use (-2)','decide'],alternatives:[{title:['负的逆元代表','A negative inverse representative'],note:['5 和 −7 模 12 同余。将第一个系数减去 12，第二个系数需加上 5。','Five and −7 represent the same residue modulo 12. Subtract 12 from the first coefficient and add 5 to the second.'],steps:['use (-7)','use 3','decide']}],invalid:['use 2\nuse 1\ndecide'],
     },
     {
       name:'coprimeGivesClockUnit',title:['从互素到逆元','Construct an inverse from coprimality'],
@@ -84,5 +84,9 @@ export const modRingWorld = extensionWorld({
       ['Can an ordered field have positive characteristic?','In an ordered field 0<1 and sums of positive elements are positive. Apply positivity of the natural-number embedding to exclude a positive sum of ones vanishing.','Substitute a supposed equality to zero into 0<(n:K).','Ordered fields have characteristic zero. Finite-field arithmetic cannot respect such an order.'],
       {prelude:'attribute [local instance] Lean.Grind.Semiring.natCast',binders:'{K : Type} [Field K] [LE K] [LT K] [Std.LawfulOrderLT K] [Std.IsPreorder K] [OrderedRing K] (n : Nat) (pos : 0<n)',goal:'(n:K)≠0',
         steps:['intro vanishes','have positive := OrderedRing.pos_natCast_of_pos (R:=K) n pos','rw [vanishes] at positive','exact Preorder.lt_irrefl (0:K) positive'],invalid:['exact pos']}),
+    exercise(['域的正特征为何一定是素数？','特征 p 可由自然数到域的映射描述：n 个 1 的和为零，恰当 p 整除 n。若 p 整除 ab，把 ab 送进域，使用零乘积判据。这排除了正特征为合数的可能。'],
+      ['Why must positive characteristic be prime?','Characteristic p says the sum of n ones vanishes precisely when p divides n. If p divides ab, map the product into the field and apply the zero-product law. This excludes composite positive characteristic.'],
+      {extend:characteristic,binders:'{K : Type} [Field K] (p : Nat) (positive : 0<p) (kernel : ∀ n : Nat,(n:K)=0 ↔ p∣n)',goal:'PrimeSize p',hint:['先由 1≠0 排除 p=1。再用 characteristicFactor 检查素数的整除乘积条件。','Exclude p=1 using nontriviality, then check the prime divisor property with characteristicFactor.'],takeaway:['正特征域由 1 生成的素子域是 𝔽ₚ。特征零时整数嵌入，取所有整数分数得到素子域 ℚ。','The prime subfield in positive characteristic is 𝔽ₚ. In characteristic zero, the embedded integers and their fractions give ℚ.'],prelude:'theorem atLeastTwo {n : Nat} (p : 0<n) (ne : n≠1) : 1<n := by omega',
+        steps:['apply splittingPrimeFactors','exact atLeastTwo positive (characteristicNotOne p kernel)','exact characteristicFactor p kernel'],invalid:['exact positive']}),
   ],
 });

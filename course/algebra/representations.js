@@ -1,0 +1,46 @@
+import {extensionWorld,exercise} from './extension-world.js';
+import {ringLaws,unitLaws} from './ring-laws.js';
+import {ringMapping} from './ring-mapping-theory.js';
+import {coreRingBridge} from './fraction-theory.js';
+import {moduleLaws,zeroScalarAction} from './module-theory.js';
+import {scalarSums} from './matrix-theory.js';
+import {schurModules} from './simple-module-theory.js';
+import {groupPrelude} from './theory.js';
+import {twoElementField} from './factor-polynomial-theory.js';
+import {scalarRestriction} from './module-quotient-theory.js';
+import {groupAlgebra,averagingTheory,linearExtension,complementProof,modularRepresentation,sectionOnOne} from './representation-theory.js';
+const group='{G K V : Type} [Group G] [Field K] [AdditiveGroup V] [LeftModule K V] (T : ElementList G) (rho : Representation G K V)';
+const proj=group+' (W : Submodule K V) (stable : Invariant rho W) (P : LinearMap K V V)';
+export const representationWorld=extensionWorld({key:'representations',title:['群代数、表示与 Maschke 定理','Group algebras, representations and Maschke’s theorem'],description:['从群元素基到线性作用，平均投影找不变补空间，并检验特征二中的反例。','Extend group elements linearly, average a projection to find invariant complements, and test the characteristic-two obstruction.'],
+  position:[240,27],requires:['semisimple','actions','modules'],prelude:[ringLaws,unitLaws,ringMapping,coreRingBridge,moduleLaws,zeroScalarAction,schurModules,scalarSums,groupPrelude,groupAlgebra,averagingTheory,linearExtension].join('\n\n'),lessons:[
+    exercise(['群的乘法如何进入群代数？','有限群 G 的群代数 k[G] 以 δg 为基，系数逐项相加，乘法把 gh 处的贡献相加。若群里 gh≠hg，证明两块对应的基元素也不交换。可取正方形的旋转与反射。'],
+      ['How does group multiplication enter the algebra?','For finite G the basis of k[G] is δg. Coefficients add pointwise and products collect contributions at gh. If gh≠hg, prove the two basis elements do not commute. Rotation and reflection of the square give an example.'],
+      {binders:'{G K : Type} [Group G] [Field K] (T : ElementList G) (g h : G) (order : g*h≠h*g)',goal:'GroupAlgebra.convolve T (GroupAlgebra.delta (K:=K) T g) (GroupAlgebra.delta T h) ≠ GroupAlgebra.convolve T (GroupAlgebra.delta T h) (GroupAlgebra.delta T g)',hint:['改写两个基元素的乘积，再用不同位置对应不同基向量。','Rewrite both products and use injectivity of the coordinate basis.'],takeaway:['δgδh=δgh。一般元素的乘法就是这条规则的双线性延拓。','The law δgδh=δgh extends bilinearly to all elements of the group algebra.'],steps:['rw [GroupAlgebra.basisMul, GroupAlgebra.basisMul]','intro same','apply order','exact GroupAlgebra.basisInjective T same'],invalid:['intro eq\nexact order eq']}),
+    exercise(['从表示构造群代数模','表示 ρ 把群元素送到可逆线性映射，且保持复合。让 ∑a₍g₎δg 作用为 ∑a₍g₎ρ(g)。用这个作用核对两个基元素的乘积如何作用。反向从 k[G] 模取 δg 的作用，δg⁻¹ 给出它的逆。'],
+      ['Turn a representation into a group algebra module','A representation assigns invertible linear maps compatible with group composition. Let a coefficient sum act by the corresponding sum of group actions. Verify how the product of two basis elements acts. In reverse, the action of δg on a module has inverse given by δ of the inverse element.'],
+      {binders:group+' (g h : G) (x : V)',goal:'actCoefficients T rho (GroupAlgebra.convolve T (GroupAlgebra.delta T g) (GroupAlgebra.delta T h)) x=(rho.act g).run ((rho.act h).run x)',hint:['先把乘积化成一个基元素，再用 basisActs 与表示公理。','Reduce the product to a single basis element, then apply basisActs and the representation law.'],takeaway:['表示唯一线性延拓为群代数模；限制到群元素基可恢复表示，两种语言描述同一个作用。','Linear extension gives a group algebra module. Restricting back to the basis recovers the representation.'],
+        steps:['rw [GroupAlgebra.basisMul, basisActs]','exact rho.compose g h x'],invalid:['exact rho.identity x']}),
+    exercise(['平均前先看一个共轭投影','设 W 不变，P 为到 W 的普通线性投影。在 W 的一组基上令 P 为恒等，再把这组基延拓到 V，在额外基向量上令 P 为零即可得到这样的 P。给定 w∈W，证明 ρ(g)Pρ(g⁻¹) 仍固定 w。'],
+      ['Examine one conjugated projection','Let W be invariant and P an ordinary linear projection onto it. Choose a basis of W, extend it to V, and send the extra basis vectors to zero. For w in W show that ρ(g)Pρ(g⁻¹) also fixes w.'],
+      {binders:proj+' (fixes : ∀ x,W.mem x → P.run x=x) (v : V) (inside : W.mem v) (g : G)',goal:'conjugateProjection rho P v g=v',hint:['ρ(g⁻¹)v 仍在 W，所以可去掉 P。再把群作用合成为单位作用。','Invariance puts ρ(g⁻¹)v in W, where P is the identity. Compose the two group actions.'],takeaway:['平均 |G| 个共轭投影，再乘以群阶的逆元，仍固定 W 的每个向量。','Averaging the conjugates with coefficient 1/|G| still fixes every vector in W.'],steps:['unfold conjugateProjection','rw [fixes _ (stable _ _ inside), ← rho.compose, mul_inv, rho.identity]'],invalid:['exact fixes v inside']}),
+    exercise(['平均后的映射为何等变？','对平均作用施加 ρ(h)，求和中的每一项会移动到 hg 的位置。左乘 h 给群元素表一个排列。把求和换元，使等式两边逐项对应。'],
+      ['Why is the averaged map equivariant?','Applying ρ(h) changes the position of the g-th summand to hg. Left multiplication permutes the group table. Reindex the sum and match terms.'],
+      {name:'averageEquivariant',binders:group+' (P : LinearMap K V V) (weight : K) (h : G) (x : V)',goal:'(averageLinear T rho P weight).run ((rho.act h).run x)=(rho.act h).run ((averageLinear T rho P weight).run x)',
+        hint:['展开平均，先让线性映射穿过标量和求和，再用 reindexVectorSum 选择左平移。','Expand the average, commute the linear map with the scalar and sum, then select the left translation.'],takeaway:['等变性来自遍历整个有限群；取某一个共轭投影通常不足以得到等变性。','Equivariance comes from summing over the whole group. One conjugated projection need not be equivariant.'],
+        steps:['change weight • sumVector _ _ = (rho.act h).run (weight • sumVector _ _)','rw [(rho.act h).scalar, vectorMapSum]','apply congrArg (fun v => weight • v)','rw [← reindexVectorSum T h (conjugateProjection rho P ((rho.act h).run x))]','apply congrArg (sumVector T.items)','exact funext (conjugateReindex rho P x h)'],invalid:['exact rho.identity x']}),
+    exercise(['构造不变补空间','设 |G| 在 k 中可逆。平均所得 A 的像在 W 内，且在 W 上为恒等。自己给出不变补空间 U。对任意 v，拆成 A(v) 和 v−A(v)；交中的向量既被 A 固定又被 A 送到零。'],
+      ['Construct an invariant complement','Assume |G| is invertible in k. The average A has image in W and fixes W. Supply an invariant complement U. Decompose v as A(v) and v−A(v); any vector in the intersection is both fixed and killed by A.'],
+      {extend:complementProof,name:'maschke',binders:proj+' (range : ∀ x,W.mem (P.run x)) (fixes : ∀ x,W.mem x → P.run x=x) (weight : K) (valid : weight*sumValues T.items (fun _=>(1:K))=1)',goal:'∃ U : Submodule K V,Invariant rho U ∧ Complements W U',
+        hint:['选 A 的核。用等变性证明核不变，用投影性质证明直和。','Choose the kernel of A. Use equivariance for invariance and the projection identities for the direct sum.'],takeaway:['Maschke 定理给出 W 的不变直和补。归纳可把有限维表示分解成单表示。','Maschke’s theorem supplies an invariant direct complement. Inductively a finite-dimensional representation decomposes into simple representations.'],
+        steps:['let A := averageLinear T rho P weight','use linearKernel A','constructor','exact kernelStable rho A (averageEquivariant T rho P weight)','apply kernelComplement W A','exact averageInSubmodule T rho P weight W stable range','exact averageFixes T rho P weight valid W stable fixes'],invalid:['use W\nconstructor\nexact stable']}),
+    exercise(['特征二中不动的系数是什么？','在 𝔽₂[C₂] 写 a=a₀+a₁g。左乘 g 交换两个系数。如果 a 不动，比较单位元处的系数，再求增广 ε(a)=a₀+a₁。'],
+      ['What do the fixed coefficients look like?','Write a=a₀+a₁g in 𝔽₂[C₂]. Multiplication by g exchanges the coefficients. If a is fixed, compare the identity coefficient and find its augmentation ε(a)=a₀+a₁.'],
+      {extend:[twoElementField,scalarRestriction,modularRepresentation,'theorem doubleBit (u : Fin 2) : u+u=0 := (by decide : ∀ v : Fin 2,v+v=0) u'].join('\n\n'),name:'fixedAugmentsZero',binders:'(a : SwitchRing) (fixed : GroupAlgebra.delta switches true*a=a)',goal:'augment a=0',
+        hint:['在等式两边读取 false（单位元）的系数。特征二里 u+u=0。','Read the coefficient at false, the group identity. In characteristic two, u+u=0.'],takeaway:['所有不动向量都是 1+g 的标量倍数，增广都为零。','All invariant vectors are multiples of 1+g and have augmentation zero.'],
+        steps:['have eq := congrArg (fun s : SwitchRing => s.coeff false) fixed','change (GroupAlgebra.convolve _ (GroupAlgebra.delta _ true) a).coeff false=a.coeff false at eq','rw [GroupAlgebra.leftBasis] at eq','change a.coeff true=a.coeff false at eq','unfold augment','rw [eq]','exact doubleBit _'],invalid:['exact fixed']}),
+    exercise(['增广映射为什么没有模截面？','若 ε:𝔽₂[C₂]→𝔽₂ 有模截面 s，平凡模中的 1 被 g 固定，所以 s(1) 必须是不动向量。截面又要求 ε(s(1))=1。用刚得到的结论判断这是否可能。'],
+      ['Why is there no module section?','If the augmentation ε:𝔽₂[C₂]→𝔽₂ had a module section s, then s(1) would be fixed because 1 is fixed in the trivial module. A section also requires ε(s(1))=1. Apply your preceding result.'],
+      {extend:sectionOnOne,goal:'¬∃ s : LinearMap SwitchRing (Fin 2) SwitchRing,∀ x,augment (s.run x)=x',hint:['反设有截面，在 1 处同时得到增广为零和为一。','Assume a section and evaluate at one to get two incompatible augmentations.'],takeaway:['这个正则表示的增广短正合列不分裂。特征 2 整除群阶 2，平均公式中的群阶没有逆元。','The augmentation sequence of this regular representation does not split. Characteristic two divides the group order two, so the averaging denominator has no inverse.'],
+        steps:['rintro ⟨s, sectionLaw⟩','have zero := fixedAugmentsZero (s.run 1) (generatorFixesLift s)','have one := sectionLaw 1','exact Field.zero_ne_one (zero.symm.trans one)'],invalid:['rintro ⟨s, h⟩\nexact h 1']}),
+  ],
+});

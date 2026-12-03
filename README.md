@@ -1,6 +1,6 @@
 # 抽象代数 · Abstract Algebra
 
-面向初学者的中英双语 Lean 积木游戏。现有 36 个世界、476 关。从二元运算走到群与环，用多项式构造商空间，学习域、向量空间与模。参考解中位数为 5 行，最长 19 行。所有证明在本机的 Lean 内核中检查，使用课程自带的材料与 Lean 核心库。
+面向初学者的中英双语 Lean 积木游戏。现有 50 个世界、571 关。从二元运算起步，通过群、环、域与模，学到伽罗瓦理论、交换环论、非交换环论和群表示。参考解中位数为 5 行，最长 19 行。所有证明在本机的 Lean 内核中检查，使用课程自带的材料与 Lean 核心库。
 
 [从第一块积木开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-tools-1) · [课程地图](https://ai4mathproject.github.io/brick_aa/?map=1&lang=zh) · [English](https://ai4mathproject.github.io/brick_aa/?lang=en) · [来源与许可](NOTICE.md)
 
@@ -27,29 +27,45 @@
 | 17 | [Sylow 与小阶群](https://ai4mathproject.github.io/brick_aa/?level=algebra-finite-lemmas-6&lang=zh) | 25 | 用群作用、整除与同余推导子群的存在、共轭和计数结论。 |
 | 18 | [从加法群到环](https://ai4mathproject.github.io/brick_aa/?level=algebra-rings-1&lang=zh) | 7 | 在熟悉的加法群上加入乘法。用两条分配律解释零与负号，再检验偶整数环有没有乘法单位元。 |
 | 19 | [单位、零因子、整环与域](https://ai4mathproject.github.io/brick_aa/?level=algebra-domain-1&lang=zh) | 6 | 用零乘积检验消去律，用有限性把非零元的乘法变成双射，找出逆元。 |
-| 20 | [剩余类环、单位群与特征](https://ai4mathproject.github.io/brick_aa/?level=algebra-modring-1&lang=zh) | 12 | 从更换代表开始，用 Bézout 等式找逆元，再判断哪些钟面是域。 |
+| 20 | [剩余类环、单位群与特征](https://ai4mathproject.github.io/brick_aa/?level=algebra-modring-1&lang=zh) | 13 | 从更换代表开始，用 Bézout 等式找逆元，再判断哪些钟面是域。 |
 | 21 | [子环、环同态、核与像](https://ai4mathproject.github.io/brick_aa/?level=algebra-ringmaps-1&lang=zh) | 6 | 比较内部运算封闭与吸收外部因子，沿环同态追踪零和逆元。 |
-| 22 | [理想、商环与第一同构定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-factor-ring-1&lang=zh) | 9 | 亲手更换乘积的两个代表，构造从核的商到像的环同构。 |
+| 22 | [理想、商环与第一同构定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-factor-ring-1&lang=zh) | 13 | 亲手更换乘积的两个代表，构造从核的商到像的环同构。 |
 | 23 | [素理想与极大理想](https://ai4mathproject.github.io/brick_aa/?level=algebra-prime-ideals-1&lang=zh) | 10 | 用商环里的零因子和单位检测理想，再找全模 12 的素理想。 |
-| 24 | [直积环与中国剩余定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-crt-1&lang=zh) | 8 | 用两个开关分别控制两个余数，再找出同时满足两条同余式的数。 |
+| 24 | [直积环与中国剩余定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-crt-1&lang=zh) | 9 | 用两个开关分别控制两个余数，再找出同时满足两条同余式的数。 |
 | 25 | [多项式、代入与带余除法](https://ai4mathproject.github.io/brick_aa/?level=algebra-polynomials-1&lang=zh) | 10 | 从有限系数表算乘积，选择长除法的首项，用综合除法和归纳证明根数上界。 |
 | 26 | [不可约多项式与判别法](https://ai4mathproject.github.io/brick_aa/?level=algebra-irreducible-1&lang=zh) | 10 | 用次数识别一次因子，检验无根判据的边界，再选素数使用 Eisenstein 判别法。 |
 | 27 | [分式域与唯一延拓](https://ai4mathproject.github.io/brick_aa/?level=algebra-fractions-1&lang=zh) | 9 | 把非零分母组成等价类，构造分式域，证明整环嵌入域后怎样唯一延拓。 |
 | 28 | [向量空间、基与维数](https://ai4mathproject.github.io/brick_aa/?level=algebra-vector-spaces-1&lang=zh) | 7 | 用坐标区分张成与独立，按列读矩阵，通过余式求多项式商空间的一组基。 |
 | 29 | [模、商模与正合列](https://ai4mathproject.github.io/brick_aa/?level=algebra-modules-1&lang=zh) | 9 | 把标量从域换成环，检验生成与自由，再亲证整数短正合列为何不分裂。 |
 | 30 | [添根、单扩张与极小多项式](https://ai4mathproject.github.io/brick_aa/?level=algebra-simple-extensions-1&lang=zh) | 13 | 把域嵌入更大的域，用代入的核刻画极小多项式，构造有理数添平方根的模型。 |
-| 31 | [扩张次数、塔式公式与尺规](https://ai4mathproject.github.io/brick_aa/?level=algebra-field-degree-1&lang=zh) | 7 | 把两层基排列成矩形，用所得次数排除尺规倍立方。 |
-| 32 | [分裂域、正规性与可分性](https://ai4mathproject.github.io/brick_aa/?level=algebra-splitting-1&lang=zh) | 6 | 用导数分辨重根，从一个实立方根找出它缺少的共轭根。 |
-| 33 | [有限域与 Frobenius](https://ai4mathproject.github.io/brick_aa/?level=algebra-finite-fields-1&lang=zh) | 8 | 从四元域中的逆元走到十六元域的不动点，再用幂与维数判定子域。 |
+| 31 | [扩张次数、塔式公式与尺规](https://ai4mathproject.github.io/brick_aa/?level=algebra-field-degree-1&lang=zh) | 8 | 把两层基排列成矩形，用所得次数排除尺规倍立方。 |
+| 32 | [分裂域、正规性与可分性](https://ai4mathproject.github.io/brick_aa/?level=algebra-splitting-1&lang=zh) | 8 | 用导数分辨重根，从一个实立方根找出它缺少的共轭根。 |
+| 33 | [有限域与 Frobenius](https://ai4mathproject.github.io/brick_aa/?level=algebra-finite-fields-1&lang=zh) | 9 | 从四元域中的逆元走到十六元域的不动点，再用幂与维数判定子域。 |
 | 34 | [自同构、固定域与伽罗瓦对应](https://ai4mathproject.github.io/brick_aa/?level=algebra-galois-1&lang=zh) | 6 | 独立改变两个平方根的符号，用子群反向找全三个二次中间域。 |
-| 35 | [单位根与分圆域](https://ai4mathproject.github.io/brick_aa/?level=algebra-cyclotomic-1&lang=zh) | 7 | 在正五边形上读本原单位根的指数，识别唯一二次子域。 |
+| 35 | [单位根与分圆域](https://ai4mathproject.github.io/brick_aa/?level=algebra-cyclotomic-1&lang=zh) | 8 | 在正五边形上读本原单位根的指数，识别唯一二次子域。 |
 | 36 | [可解群、根式与五次方程](https://ai4mathproject.github.io/brick_aa/?level=algebra-radicals-1&lang=zh) | 7 | 在四个根上重遇正方形，再用一个具体五次式的群解释根式的极限。 |
+| 37 | [欧几里得整环、主理想与唯一分解](https://ai4mathproject.github.io/brick_aa/?level=algebra-factorization-1&lang=zh) | 7 | 在理想里选最小元，在高斯整数格上选最近点，并在另一个整数环找到两种分解。 |
+| 38 | [主理想整环上的有限生成模](https://ai4mathproject.github.io/brick_aa/?level=algebra-pid-modules-1&lang=zh) | 5 | 从关系矩阵做可逆变换，读出自由部分、不变因子与商模坐标。 |
+| 39 | [局部化、局部环与剩余域](https://ai4mathproject.github.io/brick_aa/?level=algebra-localization-1&lang=zh) | 7 | 选择成为单位的分母，追踪零因子，然后求 Z 在素数处的唯一极大理想与剩余域。 |
+| 40 | [诺特环与 Hilbert 基定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-noetherian-1&lang=zh) | 6 | 用升链的并和有限生成元证明两个判据，再比较有限与无限多个变量。 |
+| 41 | [多元多项式与 Gröbner 基](https://ai4mathproject.github.io/brick_aa/?level=algebra-groebner-1&lang=zh) | 6 | 消去首项，算出一个必须补入的 S 多项式，再用标准余式判断理想成员。 |
+| 42 | [根理想、素谱与维数](https://ai4mathproject.github.io/brick_aa/?level=algebra-spectrum-1&lang=zh) | 5 | 从幂零元和素理想链读出模十二这个环的点、闭集和维数。 |
+| 43 | [整扩张与整闭](https://ai4mathproject.github.io/brick_aa/?level=algebra-integral-closure-1&lang=zh) | 7 | 用首一方程控制分母，寻找 Z[√5] 的分式域中遗漏的整元。 |
+| 44 | [张量积与换标量](https://ai4mathproject.github.io/brick_aa/?level=algebra-tensor-1&lang=zh) | 6 | 由双线性和泛性质构造循环群的张量积，再把换到 R/I 的标量解释为商去 IM。 |
+| 45 | [局部生成元与 Nakayama 引理](https://ai4mathproject.github.io/brick_aa/?level=algebra-local-generators-1&lang=zh) | 5 | 把生成问题移到剩余域上，用平面原点的两个一次方向算出最少生成元数。 |
+| 46 | [矩阵环、单侧理想与中心](https://ai4mathproject.github.io/brick_aa/?level=algebra-matrix-rings-1&lang=zh) | 6 | 用矩阵单位看见乘法次序，并计算所有与二阶矩阵交换的矩阵。 |
+| 47 | [四元数与除环](https://ai4mathproject.github.io/brick_aa/?level=algebra-quaternions-1&lang=zh) | 5 | 用复矩阵实现四元数，用正定范数构造逆元，再计算中心。 |
+| 48 | [单环、单模与 Schur 引理](https://ai4mathproject.github.io/brick_aa/?level=algebra-simple-modules-1&lang=zh) | 6 | 通过核像识别单模同构，再用矩阵单位证明全矩阵环是单环。 |
+| 49 | [Jacobson 根与半单环](https://ai4mathproject.github.io/brick_aa/?level=algebra-semisimple-1&lang=zh) | 6 | 从极大左理想的交计算上三角矩阵环的根，把半单商写成两个域的直积。 |
+| 50 | [群代数、表示与 Maschke 定理](https://ai4mathproject.github.io/brick_aa/?level=algebra-representations-1&lang=zh) | 7 | 从群元素基到线性作用，平均投影找不变补空间，并检验特征二中的反例。 |
 
 第一世界介绍参考解所用的 tactic，包括按方向改写、应用假设、拆分目标、构造和提取见证、有限分类与归纳。第二世界开始学习群公理。正在学习的关卡可以保存草稿并切换到代码编辑器。
 
 课程用正方形推导二面体群的定义关系，并对任意正 n 边形（n ≥ 3）证明正规形以及中心的奇偶分类。半直积世界从反演作用导出乘法，并有内部半直积、截面、非分裂扩张和无限二面体群练习。有限群进阶采用明确的有限枚举和轨道计数条件，在各关题面和 Lean 假设中列出所使用的证书。
 
-[从环论的第一个钟面开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-rings-1&mode=blocks) · [环、域与模的全部世界设计](RINGS_AND_FIELDS.zh.md)
+共同基础之后可以沿不同分支学习。域论从添入一个根走向伽罗瓦对应。交换环论从理想与分式出发，最后求局部环极大理想的最少生成元数。非交换环论从矩阵单位开始，以 Maschke 的不变补空间和特征二反例收束。[各世界的内容与毕业题](RINGS_AND_FIELDS.zh.md)
+
+数学关卡区分亲手证明的引理和明确给定的大定理。使用 Eisenstein、伽罗瓦对应、Hilbert 基定理或 Nakayama 引理时，题面说明条件，学生需选择对象并把条件用到具体例子上。Wasm 批量提交侧栏参考解、已编入的替代解、错例和禁用策略测试。玩家提交的证明也由 Lean 检查。
 
 ## 怎样在关卡里做证明
 

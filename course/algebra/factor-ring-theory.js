@@ -140,3 +140,16 @@ export const isoConstructor = `structure RingIso (R S : Type) [RingLaws R] [Ring
 def asRingIso {R S : Type} [RingLaws R] [RingLaws S] (f : RingMap R S)
     (hi : Function.Injective f.toFun) (hs : Function.Surjective f.toFun) : RingIso R S :=
   ⟨f,hi,hs⟩`;
+
+export const quotientOnto = `theorem quotientOntoIso {R S : Type} [RingLaws R] [RingLaws S] (f : RingMap R S)
+    (onto : Function.Surjective f.toFun) : ∃ e : RingIso (FactorRing (kernelIdeal f)) S,∀ x,e.toFun (classOf _ x)=f.toFun x := by
+  let e : RingMap (FactorRing (kernelIdeal f)) S := {
+    toFun := fun q=>(kernelLift f q).val
+    map_add := fun a b=>congrArg Subtype.val ((kernelRingMap f).map_add a b)
+    map_mul := fun a b=>congrArg Subtype.val ((kernelRingMap f).map_mul a b) }
+  have inj : Function.Injective e.toFun := fun {_ _} h=>liftInjective f (Subtype.ext h)
+  have sur : Function.Surjective e.toFun := by
+    intro y
+    obtain ⟨x,h⟩ := onto y
+    exact ⟨classOf _ x,h⟩
+  exact ⟨asRingIso e inj sur,fun _=>rfl⟩`;

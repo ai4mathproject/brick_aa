@@ -18,15 +18,17 @@ async function verifyRange(lessons, verifyRecovery) {
   });
   try {
     for (const level of lessons) {
-      current=level.id+' sidebar proof';
-      const steps=blocksFromSource(level.fixtures.valid[0],level.blocks);
-      assert.ok(steps.every(step=>step.kind==='brick'),level.id);
-      const result=await grade(level,serializeSteps(steps),undefined,{steps:steps.map(s=>s.text)});
-      if (level.packPrelude) assert.ok(loadedPack,level.id+' did not load its verified course pack');
-      assert.equal(result.completion,'proof',level.id+' '+JSON.stringify(result.diagnostics));
-      assert.equal(result.stepGoals?.length,steps.length+1,level.id+' missing goal boundaries');
-      assert.ok(result.stepGoals.every(Array.isArray),level.id+' missing an observed branch state');
-      count++;
+      for (const proof of level.fixtures.valid) {
+        current=level.id+' sidebar proof '+proof;
+        const steps=blocksFromSource(proof,level.blocks);
+        assert.ok(steps.every(step=>step.kind==='brick'),level.id);
+        const result=await grade(level,serializeSteps(steps),undefined,{steps:steps.map(s=>s.text)});
+        if (level.packPrelude) assert.ok(loadedPack,level.id+' did not load its verified course pack');
+        assert.equal(result.completion,'proof',level.id+' '+JSON.stringify(result.diagnostics));
+        assert.equal(result.stepGoals?.length,steps.length+1,level.id+' missing goal boundaries');
+        assert.ok(result.stepGoals.every(Array.isArray),level.id+' missing an observed branch state');
+        count++;
+      }
       for (const [kind,samples] of Object.entries(level.fixtures)) for(const proof of samples) {
         current=level.id+' '+kind+' '+proof;
         const judged=await grade(level,proof);

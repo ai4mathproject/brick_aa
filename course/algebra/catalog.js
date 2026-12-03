@@ -1,4 +1,5 @@
 import {algebraGraph, worlds} from './map.js';
+import {givenTheoremCards} from './given-theorems.js';
 
 const tacticNotes = {
   exact:['当 h 的类型恰好是当前目标时，用 exact h 关闭这个目标。','When the type of h matches the current goal, exact h closes that goal.'],
@@ -36,7 +37,10 @@ export function assembleCourse(groups) {
       }
       const level={...original,...text.zh,courseText:text,world:world.id,worldId:world.id,priorTheorems:prior};
       levels.push(level);
-      pages.push({id:level.id,proves:level.provedTheorem?.name,theorems:prior.map(f=>f.origin),definitions:defIds});
+      const given=givenTheoremCards(level);
+      for (const card of given) theorems.set(card.id,card);
+      pages.push({id:level.id,proves:level.provedTheorem?.name,
+        theorems:[...prior.map(f=>f.origin),...given.map(f=>f.id)],definitions:defIds});
       if (level.provedTheorem) {
         const {name,origin,signature,declaration}=level.provedTheorem;
         theorems.set(origin,{id:origin,name,origin,signature,declaration,meaning:{zh:text.zh.conclusion,en:text.en.conclusion}});

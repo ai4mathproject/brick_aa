@@ -1,10 +1,11 @@
+import {idealDefinitions} from './prime-ideal-theory.js';
 import {extensionWorld,exercise} from './extension-world.js';
 import {fieldPrelude} from './simple-extensions.js';
 import {fieldModel,embeddingChain,cubePolynomial} from './field-models.js';
 import {densePolynomials} from './polynomial-theory.js';
 import {factorExamples,factorTools} from './factor-polynomial-theory.js';
 import {primeSize} from './theory.js';
-import {derivativeRules,conjugateTools,rootsOfCubic,subfieldDefinitions,splittingAndPowers} from './splitting-theory.js';
+import {derivativeRules,extensionByARoot,conjugateTools,rootsOfCubic,subfieldDefinitions,splittingAndPowers} from './splitting-theory.js';
 const model=fieldPrelude+'\n\n'+[fieldModel,embeddingChain,densePolynomials,factorTools,primeSize,factorExamples,cubePolynomial,derivativeRules].join('\n\n');
 const real='{E : FieldModel} [LE E.values] [LT E.values] [Std.LawfulOrderLT E.values] [Std.IsLinearOrder E.values] [OrderedRing E.values]';
 export const splittingWorld=extensionWorld({key:'splitting',title:['分裂域、正规性与可分性','Splitting fields, normality and separability'],
@@ -34,5 +35,11 @@ export const splittingWorld=extensionWorld({key:'splitting',title:['分裂域、
       ['Repeated roots in characteristic p','In characteristic p=n+1, the derivative of Xᵖ is pXᵖ⁻¹. Evaluate it at any x. Subtracting t leaves the derivative unchanged. In 𝔽ₚ(t), t has order one at zero, whereas a p-th power has order divisible by p; after adjoining u with uᵖ=t, Xᵖ−t=(X−u)ᵖ.'],
       {binders:'{K : Type} [Field K] (n : Nat) (characteristic : ((n+1:Nat):K)=0) (x : K)',goal:'slope (xPower (n+1)) x=0',hint:['先使用幂的求导公式，再代入本域的特征。','Use the power rule and substitute the characteristic.'],takeaway:['代数闭包容纳每个多项式的根。可分性另外要求不可约多项式在其中的根互不重复。','An algebraic closure contains roots of every polynomial. Separability additionally requires the roots of the minimal polynomial to be distinct.'],
         steps:['rw [slopePower, characteristic, Semiring.zero_mul]'],invalid:['exact characteristic']}),
+    exercise(['为什么能把一个根送到另一个根？','代数闭包是 K 的一个代数扩张，并且在其中每个非恒定多项式都完全分裂。若 β 是 m 的另一个根，在 β 处代入便抹掉 m 的每个倍数。这使代入经过 K[X]/(m)。对不可约 m 这个商是域，保幺的诱导同态正是一个嵌入。请核对使映射良定义的关键条件。'],
+      ['Why may an embedding send a root to a conjugate?','An algebraic closure is an algebraic extension in which every nonconstant polynomial splits. Evaluating at a second root β annihilates every multiple of m, so evaluation descends through K[X]/(m). For irreducible m the quotient is a field and the induced unital map is an embedding. Verify precisely the condition for descent.'],
+      {extend:idealDefinitions+'\n\n'+extensionByARoot,binders:'{R S : Type} [RingLaws R] [RingWithOne R] [CommProduct R] [RingLaws S] (m a : R) (ev : RingMap R S) (root : ev.toFun m=0) (relation : (principalIdeal m).mem a)',goal:'ev.toFun a=0',hint:['把 a 写成 qm，再使用保持乘法与根条件。','Express a as qm and use preservation of products and the root condition.'],takeaway:['扩张域嵌入由生成元的像确定；同一个极小多项式的根正是允许的选择。','The image of a generator determines the embedding. The roots of its minimal polynomial are exactly its possible images in an algebraic closure.'],steps:['obtain ⟨q, eq⟩ := relation','rw [eq, ev.map_mul, root, ringMulZero]'],invalid:['exact root']}),
+    exercise(['t 为什么不是 p 次幂？','非零有理函数在 t=0 处的阶是分子零点的重数减去分母零点的重数。乘法使阶相加，所以 p 次幂的阶被 p 整除。t 自身的阶为 1。用整除性排除 𝔽ₚ(t) 中的 p 次根。'],
+      ['Why is t not a p-th power?','For a nonzero rational function its order at zero is the numerator multiplicity minus the denominator multiplicity. Orders add under multiplication, so the order of a p-th power is divisible by p. The order of t is one. Exclude a p-th root in 𝔽ₚ(t).'],
+      {binders:'{E : Type} [Field E] (v : E → Int) (p : Nat) (prime : 1<p) (t : E) (order : v t=1) (power : ∀ x : E,x^p=t → v (x^p)=(p:Int)*v x)',goal:'¬∃ y : E,y^p=t',hint:['取假想等式两边的阶，给出 p 整除 1 的见证。','Take orders of a supposed equality and supply a witness that p divides one.'],takeaway:['到了添入 u 的域，Xᵖ−t 只有 u 这一个根且重数为 p。这是正特征下的纯不可分例子。','Adjoining u makes Xᵖ−t have only the root u with multiplicity p, giving a purely inseparable example.'],steps:['rintro ⟨y, eq⟩','have h := power y eq','rw [eq, order] at h','have divides : (p:Int)∣1 := ⟨v y,h⟩','have one := Nat.eq_one_of_dvd_one (Int.natCast_dvd_natCast.mp divides)','exact (Nat.ne_of_gt prime) one'],invalid:['rintro ⟨y,h⟩\nexact h']}),
   ],
 });

@@ -1,0 +1,32 @@
+import {extensionWorld,exercise} from './extension-world.js';
+import {fieldPrelude} from './simple-extensions.js';
+import {finiteGenerators,polynomialExpressions} from './noether-theory.js';
+import {buchbergerTools,groebnerRemainders,secondReduction} from './groebner-theory.js';
+export const groebnerWorld=extensionWorld({key:'groebner',title:['多元多项式与 Gröbner 基','Multivariate polynomials and Gröbner bases'],description:['消去首项，算出一个必须补入的 S 多项式，再用标准余式判断理想成员。','Cancel leading monomials, discover a missing S-polynomial and decide ideal membership by remainders.'],
+  position:[240,21],requires:['noetherian','polynomials'],prelude:[fieldPrelude,finiteGenerators,polynomialExpressions,buchbergerTools].join('\n\n'),lessons:[
+    exercise(['要把首项乘到哪里？','字典序 x>y 先比较 x 指数，再比较 y 指数。xy−1 与 y²−1 的首项指数是 (1,1) 和 (0,2)。选最小公倍单项式，并计算两个乘数的指数。','逐坐标取最大值。第一个多项式需要乘 y，第二个需要乘 x。','同一首单项出现两次，做差便可消去它，这个差叫 S 多项式。'],
+      ['Match the leading monomials','Lex order x>y first compares exponents of x. The leading exponents of xy−1 and y²−1 are (1,1) and (0,2). Find their least common multiple and both multiplier exponents.','Take coordinatewise maxima. Multiply the first polynomial by y and the second by x.','Subtracting the two matched terms cancels the lead and produces the S-polynomial.'],
+      {goal:'∃ i j : Nat, monomialLCM (1,1) (0,2)=(i,j) ∧ (i-1,j-1)=(0,1) ∧ (i-0,j-2)=(1,0)',steps:['use 1','use 2','decide'],invalid:['use 1\nuse 1\ndecide']}),
+    exercise(['余式 x−y 属于原理想吗？','S 多项式 y(xy−1)−x(y²−1) 等于 x−y。它的首项 x 不能由 xy 或 y² 约去。虽然除法停了，证明它属于原理想。','反向改写 x−y，使它成为两个生成元的倍数之差。','原生成集不是 Gröbner 基。一个理想成员产生非零余式，表明还缺少首项。'],
+      ['Does the remainder x−y belong?','The S-polynomial y(xy−1)−x(y²−1) is x−y. Neither xy nor y² divides its leading x. Although division stopped, prove it belongs to the ideal.','Rewrite x−y backwards as a difference of multiples of the two generators.','This generating set is not a Gröbner basis: an ideal member had a nonzero remainder.'],
+      {name:'firstRemainder',binders:'{R : Type} [CommRing R] (x y : R)',goal:'(pairIdeal (x*y-1) (y*y-1)).mem (x-y)',
+        steps:['rw [← firstOverlap x y]','apply idealSubtract','exact (pairIdeal _ _).left y (leftGenerator _ _)','exact (pairIdeal _ _).left x (rightGenerator _ _)'],invalid:['exact leftGenerator _ _']}),
+    exercise(['替换生成元为什么合法？','用 x−y 和 y²−1 替换原列表。两个生成集相互生成才能保证原理想没有改变。对任意 f 用生成理想的判别法证明两个方向。'],
+      ['Why can the generators be replaced?','Replace the list by x−y and y²−1. Each list must generate the other to preserve the ideal. Establish both directions for arbitrary f.'],
+      {name:'generatorSwitch',binders:'{R : Type} [CommRing R] (x y f : R)',goal:'(pairIdeal (x*y-1) (y*y-1)).mem f ↔ (pairIdeal (x-y) (y*y-1)).mem f',
+        hint:['新表中 xy−1=y(x−y)+(y²−1)。反向使用刚得到的 S 多项式。','Use xy−1=y(x−y)+(y²−1) in the new list and the S-polynomial going backwards.'],takeaway:['新表首项 x、y² 互素。唯一的 S 对约为零；Buchberger 判据说明这是一组 Gröbner 基。','The leading monomials x and y² are relatively prime. Their only S-pair reduces to zero, so the Buchberger criterion gives a Gröbner basis.'],
+        steps:['constructor','apply extendGenerators','rintro _ (rfl | rfl)','rw [reverseReduction x y]','exact (pairIdeal _ _).add ((pairIdeal _ _).left y (leftGenerator _ _)) (rightGenerator _ _)','exact rightGenerator _ _','apply extendGenerators','rintro _ (rfl | rfl)','exact firstRemainder x y','exact rightGenerator _ _'],invalid:['constructor\napply extendGenerators\nintro g h\nexact h']}),
+    exercise(['约化 x²−1','现在先用 x−y 把 x 换成 y，再用 y²−1 消去平方。回到原理想，用一条显式倍数之和的等式提交成员证明。'],
+      ['Reduce x²−1','First replace x by y using x−y; then reduce the square using y²−1. Give ideal membership using an explicit combination and transfer it back to the original generators.'],
+      {extend:groebnerRemainders,binders:'(K : Type) [Field K]',goal:'(pairIdeal (firstVar K*secondVar K-1) (secondVar K*secondVar K-1)).mem (firstVar K*firstVar K-1)',
+        hint:['reduceSquare 写出商式 (x+y) 与 1。对较方便的生成集证明成员关系。','Use reduceSquare with quotients x+y and 1. Work with the easier generating set.'],takeaway:['余式是零。这次算法给出的等式同时是一份可检查的成员证据。','The remainder is zero and the quotient identity certifies membership.'],
+        steps:['apply (generatorSwitch (firstVar K) (secondVar K) _).mpr','apply Eq.mpr (congrArg (pairIdeal (firstVar K-secondVar K) (secondVar K*secondVar K-1)).mem (reduceSquare (firstVar K) (secondVar K)))','exact (pairIdeal _ _).add ((pairIdeal _ _).left _ (leftGenerator _ _)) (rightGenerator _ _)'],invalid:['exact rightGenerator _ _']}),
+    exercise(['哪些单项式能留下？','若一个单项式不能被首项 x 或 y² 整除，它的指数只能是哪两对？再检验 y 的余式为自身：在 (1,1) 代入，原生成元均为零而 y 为一。'],
+      ['Which monomials survive?','If neither leading monomial x nor y² divides a monomial, determine its two possible exponent pairs. Check that y itself does not belong: at (1,1) both original generators vanish but y evaluates to one.'],
+      {binders:'(K : Type) [Field K] (a b : Nat) (x : ¬MonomialDivides (1,0) (a,b)) (yy : ¬MonomialDivides (0,2) (a,b))',goal:'((a,b)=(0,0) ∨ (a,b)=(0,1)) ∧ ¬(pairIdeal (firstVar K*secondVar K-1) (secondVar K*secondVar K-1)).mem (secondVar K)',
+        hint:['noReduction 将两个不可整除条件翻译成指数限制；第二部分选代入同态。','Convert nondivisibility into exponent bounds and use evaluation for the second part.'],takeaway:['标准余式的形式是 a+by。对于 Gröbner 基，它为零当且仅当原多项式属于理想。','A standard remainder has form a+by. For a Gröbner basis it vanishes exactly for ideal members.'],steps:['constructor','exact noReduction a b x yy','exact evalAtBothOne K'],invalid:['constructor\nleft\nrfl']}),
+    exercise(['核对 Buchberger 判据','新基 g₁=x−y、g₂=y²−1 只有一对 S 多项式。首项的最小公倍是 xy²，因此 S=y²g₁−xg₂。先用 g₁ 消去 x，再用 g₂ 消去 −y³。选两次约化的商，证明余式为零。'],
+      ['Check the Buchberger criterion','For g₁=x−y and g₂=y²−1 there is one S-pair. Its least common leading multiple is xy², so S=y²g₁−xg₂. Reduce the x term using g₁ and the remaining −y³ using g₂. Choose both reduction quotients.'],
+      {extend:secondReduction,binders:'{R : Type} [CommRing R] (x y : R)',goal:'∃ a b : R,a=1 ∧ b= -y ∧ (y*y)*(x-y)-x*(y*y-1)=a*(x-y)+b*(y*y-1)',hint:['第一次减去 x−y，第二次需要乘 −y。','First subtract x−y, then use multiplier −y.'],takeaway:['所有 S 对都约为零，故这对生成元是指定字典序下的 Gröbner 基。','Every S-pair reduces to zero, so these generators are a Gröbner basis for the selected lex order.'],steps:['use 1','use -y','constructor','rfl','constructor','rfl','exact reduceOverlapCertificate x y'],invalid:['use y\nuse x\nconstructor\nrfl']}),
+  ],
+});

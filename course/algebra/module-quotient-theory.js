@@ -140,13 +140,15 @@ instance {R M : Type} [RingLaws R] [RingWithOne R] [AdditiveGroup M] [LeftModule
   add_smul r s a := Quotient.inductionOn a fun x => congrArg (modClass U) (LeftModule.add_smul r s x)
   smul_add r a b := Quotient.inductionOn₂ a b fun x y => congrArg (modClass U) (LeftModule.smul_add r x y)`;
 
-export const paritySequence = `def restrictScalars {R S : Type} [RingLaws R] [RingWithOne R] [RingLaws S] [RingWithOne S]
+export const scalarRestriction = `def restrictScalars {R S : Type} [RingLaws R] [RingWithOne R] [RingLaws S] [RingWithOne S]
     (f : RingMap R S) (one : f.toFun 1=1) : LeftModule R S where
   smul r x := f.toFun r*x
   one_smul x := by change f.toFun 1*x=x; rw [one,RingWithOne.one_mul]
   mul_smul r s x := by change f.toFun (r*s)*x=f.toFun r*(f.toFun s*x); rw [f.map_mul,RingLaws.mul_assoc]
   add_smul r s x := by change f.toFun (r+s)*x=f.toFun r*x+f.toFun s*x; rw [f.map_add,RingLaws.add_mul]
-  smul_add r x y := RingLaws.mul_add (f.toFun r) x y
+  smul_add r x y := RingLaws.mul_add (f.toFun r) x y`;
+
+export const paritySequence = `${scalarRestriction}
 
 def parityRing : RingMap Int (Fin 2) where
   toFun := residue 1

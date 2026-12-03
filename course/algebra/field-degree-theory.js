@@ -370,3 +370,9 @@ theorem cubeInPastTower {E : FieldModel} (i : RingEmbedding rationalBase.values 
   obtain ⟨z,hz⟩ := old x hx
   refine ⟨L,T,z,j.injective ?_⟩
   rw [j.map_mul,j.map_mul,hz,base,cube]`;
+
+export const finiteDegreeRelations = `def finiteLinearRelation {K E : Type} [Field K] [Field E] (i : RingEmbedding K E) (a : E) : Prop :=
+  ∃ (N : Nat) (c : Fin N → K), (∃ j,c j≠0) ∧ sumValues (List.finRange N) (fun j=>i.toFun (c j)*a^j.val)=0
+
+def BoundByDimension {K E : Type} [Field K] [Field E] (i : RingEmbedding K E) (n : Nat) : Prop :=
+  ∀ list : Fin (n+1) → E, ∃ c : Fin (n+1) → K,(∃ j,c j≠0) ∧ sumValues (List.finRange (n+1)) (fun j=>i.toFun (c j)*list j)=0`;

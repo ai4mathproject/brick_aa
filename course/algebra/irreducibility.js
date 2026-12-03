@@ -1,7 +1,7 @@
 import {extensionWorld,exercise} from './extension-world.js';
 import {primeSize} from './theory.js';
 import {densePolynomials} from './polynomial-theory.js';
-import {factorTools,twoElementField,factorExamples} from './factor-polynomial-theory.js';
+import {factorTools,twoElementField,factorExamples,eisensteinCriterion} from './factor-polynomial-theory.js';
 
 const field='{K : Type} [Field K]';
 const checks=`theorem smallDegreePositive {n : Nat} (h : n=2 ∨ n=3) : 0<n := by omega
@@ -10,8 +10,7 @@ theorem oneRatPositive : (0:Rat)<1 := by decide
 theorem twoRatPositive : (0:Rat)<2 := by decide
 theorem twoNotDivideLead : ¬ (2:Int) ∣ quarticTwo.coeff quarticTwo.degree := by decide
 theorem fourNotDivideConstant : ¬ ((2:Int)*2) ∣ quarticTwo.coeff 0 := by decide
-def EisensteinCriterion : Prop := ∀ (f : DenseNonzero Int) (p : Nat),
-  EisensteinAt p f → Irreducible (toRationalPolynomial f)
+${eisensteinCriterion}
 
 def PrimitivePolynomial (f : DenseNonzero Int) : Prop :=
   ∀ d : Nat, (∀ i, (d:Int) ∣ f.coeff i) → d=1

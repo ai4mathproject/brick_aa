@@ -2,7 +2,7 @@ import {extensionWorld,exercise} from './extension-world.js';
 import {fieldPrelude} from './simple-extensions.js';
 import {fieldModel,embeddingChain,cubePolynomial} from './field-models.js';
 import {densePolynomials} from './polynomial-theory.js';
-import {factorExamples,factorTools} from './factor-polynomial-theory.js';
+import {factorExamples,factorTools,eisensteinCriterion} from './factor-polynomial-theory.js';
 import {primeSize} from './theory.js';
 import {dihedralPrelude} from './dihedral-theory.js';
 import {isoConstructor} from './factor-ring-theory.js';
@@ -35,12 +35,12 @@ export const radicalsWorld=extensionWorld({key:'radicals',title:['可解群、�
         steps:['rintro ⟨n, stops⟩','obtain ⟨x, moved⟩ := firstMoves','exact moved (stops firstThree (survives H full (alternatingPerfect simple normal) n firstThree firstEven) x)'],invalid:['intro h\nexact h']}),
     exercise(['确定五次式的实根数','令 f=X⁵−4X+2。在 −2、−1、0、1、2 代入，可在 (−2,−1)、(0,1)、(1,2) 找到符号变化。介值定理给出三个实根。Descartes 法则使正根至多两个、负根至多一个。证明恰有三个实根。'],
       ['Count the real roots of the quintic','For f=X⁵−4X+2 the signs at −2,−1,0,1,2 change on (−2,−1),(0,1),(1,2). The intermediate value theorem gives three roots. Descartes bounds positive roots by two and negative roots by one. Prove the exact count.'],
-      {extend:[densePolynomials,factorTools,primeSize,factorExamples,cubePolynomial,subfieldDefinitions,quinticPolynomial,radicalExtensions].join('\n\n'),name:'realCountThree',
+      {extend:[densePolynomials,factorTools,primeSize,factorExamples,eisensteinCriterion,cubePolynomial,subfieldDefinitions,quinticPolynomial,radicalExtensions].join('\n\n'),name:'realCountThree',
         binders:'(H : PermutationFamily) (rules : QuinticPermutationRules H)',goal:'rules.positive+rules.negative=3',hint:['分别将上界和下界合并为正根数、负根数的等式，再相加。','Use antisymmetry on each upper and lower bound before adding.'],takeaway:['余下两个非实根互为共轭，复共轭恰好给出一个换位。','The remaining nonreal roots are conjugate. Complex conjugation acts by a single transposition.'],
         steps:['obtain ⟨p, n⟩ := rules.intervals countedIntervals','obtain ⟨u, v⟩ := rules.descartes','rw [Nat.le_antisymm u p, Nat.le_antisymm v n]'],invalid:['exact rules.descartes.1']}),
     exercise(['一个不能用根式解的方程','对 X⁵−4X+2 在素数 2 处用 Eisenstein。不可约使群在五个根上传递，群阶被 5 整除；Cauchy 给出的五阶置换必是五循环。结合实根计数得到的换位，识别整个群。特征零的根式可解判据将根式塔与伽罗瓦群可解性联系起来。'],
       ['A specific equation not solvable by radicals','Apply Eisenstein at 2 to X⁵−4X+2. Irreducibility gives transitivity on five roots, so the group order is divisible by five; Cauchy then gives a five-cycle. Combine it with conjugation and apply the characteristic-zero criterion relating radical towers to solvable Galois groups.'],
-      {binders:'(eisenstein : ∀ (p : DenseNonzero Int) (k : Nat), EisensteinAt k p → Irreducible (toRationalPolynomial p)) (H : PermutationFamily) (rules : QuinticPermutationRules H) (simple : SimpleAlternatingFive) (normal : NormalInAlternating (Derived EvenPerm))',goal:'¬ SolvableByRadicals quinticRat',
+      {binders:'(eisenstein : EisensteinCriterion) (H : PermutationFamily) (rules : QuinticPermutationRules H) (simple : SimpleAlternatingFive) (normal : NormalInAlternating (Derived EvenPerm))',goal:'¬ SolvableByRadicals quinticRat',
         hint:['假设有根式塔，从判据取得可解性，再用五循环和换位得到 S₅。','Assume a radical tower, infer solvability, then use the five-cycle and transposition to obtain S₅.'],takeaway:['这个具体方程没有根式解，因此不可能为所有五次方程给出通用根式公式。','This quintic is not solvable by radicals, excluding a radical formula for all quintics.'],
         steps:['intro tower','have irr := eisenstein quinticInt 2 quintTest','have cycle := rules.primeDegreeCycle irr','have swap := rules.conjugation (realCountThree H rules)','have full := groupFromQuinticData H cycle swap','exact symmetricNotSolvable H full simple normal (rules.radicals.mp tower)'],invalid:['intro tower\nexact rules.radicals.mp tower']}),
   ],

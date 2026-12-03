@@ -1,3 +1,4 @@
+import {idealCorrespondenceLessons} from './ideal-correspondence.js';
 import {extensionWorld} from './extension-world.js';
 import {ringLaws} from './ring-laws.js';
 import {ringMapping, clockRingInstances, clockProjection} from './ring-mapping-theory.js';
@@ -82,5 +83,6 @@ export const factorWorld = extensionWorld({
       prelude:[...clockFacts.map(f=>f.source),clockRingInstances,clockProjection,'theorem fourLeTwelve : 4 ≤ 12 := by decide'].join('\n\n'),
       goal:'Function.Surjective project12.toFun',steps:['intro y','use (⟨y.val, Nat.lt_of_lt_of_le y.isLt fourLeTwelve⟩ : Fin 12)','apply Fin.ext','exact Nat.mod_eq_of_lt y.isLt'],invalid:['intro y\nuse (0 : Fin 12)\nrfl'],
     },
+    ...idealCorrespondenceLessons,
   ],
 });

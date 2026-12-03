@@ -193,3 +193,12 @@ theorem slopePower {K : Type} [CommRing K] (n : Nat) (x : K) :
     have next : ((n+1+1:Nat):K)=((n+1:Nat):K)+1 := by rw [Semiring.natCast_add,Semiring.natCast_one]
     rw [valuePower,ih,next,Semiring.pow_succ]
     grind`;
+
+export const extensionByARoot = `open Lean.Grind
+def descendRootMap {R S : Type} [RingLaws R] [RingLaws S] (I : Ideal R) (f : RingMap R S)
+    (kills : ∀ i,I.mem i → f.toFun i=0) : RingMap (FactorRing I) S where
+  toFun := Quotient.lift f.toFun (by
+    rintro a b ⟨j,h,rfl⟩
+    rw [f.map_add,kills j h,ringAddZero])
+  map_add p q := Quotient.inductionOn₂ p q (fun a b=>f.map_add a b)
+  map_mul p q := Quotient.inductionOn₂ p q (fun a b=>f.map_mul a b)`;

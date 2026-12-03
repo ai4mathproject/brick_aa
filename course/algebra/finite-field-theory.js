@@ -255,3 +255,35 @@ theorem rootCountWhole {K : Type} {S : K → Prop} (q : Nat) (all : ∀ x, S x) 
     NumberOf (fun _ : K => True) q := by
   obtain ⟨xs,nd,mem,size⟩ := count
   exact ⟨xs,nd,fun x=>⟨fun _=>True.intro,fun _=>(mem x).mpr (all x)⟩,size⟩`;
+
+export const rootsOfPowers = `open Lean.Grind
+def purePower (K : Type) [Field K] : Nat → DenseNonzero K
+  | 0 => .constant 1 Field.zero_ne_one.symm
+  | n+1 => .next 0 (purePower K n)
+theorem pureDegree (K : Type) [Field K] (n : Nat) : (purePower K n).degree=n := by
+  induction n with
+  | zero=>rfl
+  | succ n ih=>exact congrArg Nat.succ ih
+theorem pureValue {K : Type} [Field K] (n : Nat) (x : K) : (purePower K n).eval x=x^n := by
+  induction n with
+  | zero=>exact (Semiring.pow_zero _).symm
+  | succ n ih=>simp only [purePower,DenseNonzero.eval,ih,Semiring.add_zero,Semiring.pow_succ]
+def rootOfUnityPoly (K : Type) [Field K] (k : Nat) := DenseNonzero.next (-1:K) (purePower K k)
+theorem rootOfUnityTest {K : Type} [Field K] (k : Nat) (x : K) (h : x^(k+1)=1) : (rootOfUnityPoly K k).eval x=0 := by
+  change (purePower K k).eval x*x + -1=0
+  rw [pureValue,←Semiring.pow_succ,h,AddCommGroup.add_neg_cancel]
+theorem exponentListCovers {K : Type} [Field K] (k : Nat) (xs : List K) (nd : xs.Nodup)
+    (size : xs.length=k+1) (listNonzero : ∀ x,x∈xs → x≠0) (returns : ∀ x : K,x≠0 → x^(k+1)=1)
+    (x : K) (nz : x≠0) : x∈xs := by
+  apply Classical.byContradiction
+  intro absent
+  have roots (y : K) (hy : y∈x::xs) : (rootOfUnityPoly K k).eval y=0 := by
+    apply rootOfUnityTest
+    apply returns
+    rcases List.mem_cons.mp hy with eq|old
+    · exact eq ▸ nz
+    · exact listNonzero y old
+  have bound := rootCount (x::xs) (rootOfUnityPoly K k) (List.nodup_cons.mpr ⟨absent,nd⟩) roots
+  change xs.length+1≤(purePower K k).degree+1 at bound
+  rw [pureDegree,size] at bound
+  exact Nat.not_succ_le_self _ bound`;

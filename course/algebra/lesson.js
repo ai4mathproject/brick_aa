@@ -66,6 +66,9 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
     const levelId = id + '-' + (lesson.number ?? index + 1);
     const signature = [lesson.binders, ':', lesson.goal].filter(Boolean).join(' ');
     const body = lesson.steps.join('\n');
+    const alternatives = (lesson.alternatives ?? []).map(route => ({
+      title:{zh:route.title[0],en:route.title[1]}, note:{zh:route.note[0],en:route.note[1]}, proof:route.steps.join('\n'),
+    }));
     const librarySource = [prelude, afterUses, ...extensions, lesson.prelude].filter(Boolean).join('\n\n');
     const stepHints = lesson.steps.map((step, n) => ({
       trigger: 'help', anchor: 'toolbox', kind: 'example',
@@ -98,9 +101,9 @@ export function algebraWorld({ id, title, description = chapters[id], prelude = 
         startWithWitness: lesson.steps[0].startsWith('use ')},
 
       prelude:withWitnessSyntax(levelPrelude), packPrelude: prefix ? withWitnessSyntax(prefix) : '',
-      fixtures: {valid: [body], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
+      fixtures: {valid: [body, ...alternatives.map(route => route.proof)], invalid: [...new Set(['skip', ...(lesson.invalid ?? [])])]},
       solutions: [{title:{zh:'参考证明', en:'Reference proof'},
-        note:{zh:lesson.hint[0], en:lesson.hint[1]}, proof:body}],
+        note:{zh:lesson.hint[0], en:lesson.hint[1]}, proof:body}, ...alternatives],
       priorTheorems: [...uses, ...chapterFacts], librarySource, provedTheorem,
     };
     if (provedTheorem) chapterFacts.push(provedTheorem);
