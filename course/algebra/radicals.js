@@ -1,0 +1,47 @@
+import {extensionWorld,exercise} from './extension-world.js';
+import {fieldPrelude} from './simple-extensions.js';
+import {fieldModel,embeddingChain,cubePolynomial} from './field-models.js';
+import {densePolynomials} from './polynomial-theory.js';
+import {factorExamples,factorTools} from './factor-polynomial-theory.js';
+import {primeSize} from './theory.js';
+import {dihedralPrelude} from './dihedral-theory.js';
+import {isoConstructor} from './factor-ring-theory.js';
+import {subfieldDefinitions} from './splitting-theory.js';
+import {quarticSymmetries,quarticBijection,permutationGeneration,commutatorsFive,derivedPersistence,quinticPolynomial,radicalExtensions} from './radical-theory.js';
+
+export const radicalsWorld=extensionWorld({key:'radicals',title:['可解群、根式与五次方程','Solvable groups, radicals and quintics'],description:['在四个根上重遇正方形，再用一个具体五次式的群解释根式的极限。','Recover the square on four roots, then use a specific quintic group to test solvability by radicals.'],
+  position:[240,25],requires:['cyclotomic','dihedral','sylow'],prelude:[fieldPrelude,fieldModel,embeddingChain,dihedralPrelude,isoConstructor,quarticSymmetries].join('\n\n'),lessons:[
+    exercise(['给四个根编号','令 a=⁴√2，i²=−1，四个根按 a,ia,−a,−ia 编号。一个自同构必须把 a 送到其中一个根，把 i 送到 i 或 −i。选出二面体正规形 (k,e)，证明它描述全部四个根的像。'],
+      ['Label the four roots','Let a be the real fourth root of two and i²=−1. Label the roots a,ia,−a,−ia. An automorphism sends a to one of them and i to either i or −i. Choose a dihedral normal form (k,e) describing its action on all four.'],
+      {name:'encodeQuartic',binders:'{G E : Type} [Group G] [Field E] (a i : E) (imag : i*i= -1) (data : QuarticSymmetries G E a i) (g : G)',goal:'∃ d : Dih 4, ∀ j, (data.move g).toFun (quarticRootAt a i j)=quarticRootAt a i (dAct d j)',
+        hint:['a 的像决定平移量。i 的像决定保留还是反转循环方向。','The image of a fixes the offset. The image of i chooses whether to reverse the cyclic order.'],takeaway:['在根的标号上，自同构的公式是 j↦k±j。旋转将 a 送到 ia，共轭将 i 送到 −i。','On labels each automorphism acts as j↦k±j. Rotation sends a to ia; conjugation sends i to −i.'],
+        steps:['obtain ⟨k, ha⟩ := splittingFour imag (data.imageFourth g)','rcases sameSquare (data.imageSquare g) with pos | neg','use (k,false)','exact actOnFour (data.move g) a i imag k false ha pos','use (k,true)','exact actOnFour (data.move g) a i imag k true ha neg'],invalid:['use (0,false)\nintro j\nrfl']}),
+    exercise(['八个对称为什么都出现？','X⁴−2 不可约，实根生成四次扩张，其中没有 i。再添入 i 得到八次分裂域，特征零保证可分，所以有八个自同构。根生成整个域，所以对根的忠实作用给出到 D₄ 的单射。选出旋转、反射对应的两个域自同构，并核对 srs 的标号。'],
+      ['Why do all eight symmetries occur?','X⁴−2 is irreducible. Its real root generates a degree-four field without i. Adjoining i gives a degree-eight separable splitting field, hence eight automorphisms. The roots generate it, giving a faithful action. Use the count to realize rotation and reflection and check the label of srs.'],
+      {extend:quarticBijection,binders:'{G : Type} [Group G] (table : ElementList G) (count : table.items.length=8) (label : G → Dih 4) (faithful : Function.Injective label) (mul : ∀ x y,label (x*y)=dMul (label x) (label y))',
+        goal:'∃ r s : G,label r=dGen 4 ∧ label s=dRef 4 ∧ label (s*r*s)=dRot (-1:Fin 4)',hint:['fullDihedralImage 将这个八元单射变为满射。给满射指定反射作为目标。','Apply surjectivity of a faithful eight-element labeling to the reflection.'],takeaway:['作用保持复合，因此得到 Gal(Q(⁴√2,i)/Q)≅D₄。子群列 1⊂⟨r²⟩⊂⟨r⟩⊂D₄ 的相邻指数都是 2，固定域反向组成二次塔。','Composition is preserved, giving Gal(Q(⁴√2,i)/Q)≅D₄. The successive index-two subgroups 1, ⟨r²⟩, ⟨r⟩, D₄ produce a reversed quadratic tower.'],
+        steps:['have onto := fullDihedralImage table count label faithful','obtain ⟨r, hr⟩ := onto (dGen 4)','obtain ⟨s, hs⟩ := onto (dRef 4)','use r','use s','constructor','exact hr','constructor','exact hs','rw [mul, mul, hr, hs]','decide'],invalid:['use dRef 4\nrfl']}),
+    exercise(['五循环与一个换位','在五个根上把五循环重新编号为 x↦x+1。用它共轭换位 (a b)，便得到 (a+k,b+k)。步幅 b−a 非零，在模 5 的钟面上走遍顶点。沿连通路径用 (u v)(v w)(u v) 得 (u w)。由此证明这个群包含所有置换。'],
+      ['A five-cycle and a transposition','Label a five-cycle as x↦x+1. Conjugating (a b) gives all (a+k,b+k). The nonzero step b−a visits every vertex modulo five. Along a path conjugate (v w) by (u v) to obtain (u w). Show that the group contains every permutation.'],
+      {extend:permutationGeneration, name:'groupFromQuinticData',binders:'(H : PermutationFamily) (cycle : H.has (rotate5 1)) (pair : ∃ a b : Fin 5, a≠b ∧ H.has (flip5 a b))',goal:'AllPermutations H',hint:['取出换位端点，先得到任意换位，再用换位能生成所有置换。','Extract both endpoints, obtain every transposition, then generate every permutation.'],takeaway:['素数个点是重要条件：非零步幅一定给出连通的图。','Primality matters because every nonzero stride connects all five vertices.'],
+        steps:['obtain ⟨a, b, ne, swap⟩ := pair','apply allFromTranspositions H','exact fiveCycleAndSwap H ne cycle swap'],invalid:['exact cycle']}),
+    exercise(['非阿贝尔单群的导群','导群由交换子及其乘积、逆元生成，是正规子群。A₅ 非阿贝尔且是单群，所以导群只能平凡或等于 A₅。本关用两个实际三循环，找出一个被交换子移动的位置，排除平凡情形。'],
+      ['The derived subgroup of a nonabelian simple group','The commutators generate a normal subgroup, the derived subgroup. Simplicity of A₅ leaves the trivial subgroup or all of A₅. Use a point moved by the commutator of two actual three-cycles to exclude the trivial case.'],
+      {extend:commutatorsFive,name:'alternatingPerfect',binders:'(simple : SimpleAlternatingFive) (normal : NormalInAlternating (Derived EvenPerm))',goal:'∀ f,EvenPerm f → Derived EvenPerm f',hint:['若导群平凡，把两个三循环的交换子代入这个断言。','In the trivial branch, specialize triviality to the commutator of the two three-cycles.'],takeaway:['A₅ 等于自己的导群，因而不会沿着导列降到单位群。','A₅ equals its own derived subgroup; its derived series never becomes trivial.'],
+        steps:['rcases simple _ normal with trivialCase | whole','obtain ⟨x, moved⟩ := commMoves','exact False.elim (moved (trivialCase _ (Derived.comm firstEven lastEven) x))','exact whole'],invalid:['exact normal']}),
+    exercise(['可解性在哪里失败？','可解群有一列子群，每一项正规于前一项且相邻商交换。等价地，反复取导群最终到达平凡群。S₅ 含有 A₅，归纳可知每一层导群仍含 A₅。用一个移动点的偶置换推翻导列终止。'],
+      ['Why does solvability fail?','A solvable group has a subnormal series with abelian factors, equivalently a derived series reaching the identity. Since S₅ contains A₅, every derived stage still contains A₅. Use a moving even permutation to contradict termination.'],
+      {extend:derivedPersistence,name:'symmetricNotSolvable',binders:'(H : PermutationFamily) (full : AllPermutations H) (simple : SimpleAlternatingFive) (normal : NormalInAlternating (Derived EvenPerm))',goal:'¬ Solvable5 H',hint:['假定第 n 层平凡。使用 survives 将 firstThree 放入这一层。','Suppose stage n were trivial. Use survives to put firstThree in that stage.'],takeaway:['S₅ 不可解。非交换本身并不足以推出不可解，例如此前的 D₄ 可解。','S₅ is not solvable. Noncommutativity alone does not imply nonsolvability: D₄ is solvable.'],
+        steps:['rintro ⟨n, stops⟩','obtain ⟨x, moved⟩ := firstMoves','exact moved (stops firstThree (survives H full (alternatingPerfect simple normal) n firstThree firstEven) x)'],invalid:['intro h\nexact h']}),
+    exercise(['确定五次式的实根数','令 f=X⁵−4X+2。在 −2、−1、0、1、2 代入，可在 (−2,−1)、(0,1)、(1,2) 找到符号变化。介值定理给出三个实根。Descartes 法则使正根至多两个、负根至多一个。证明恰有三个实根。'],
+      ['Count the real roots of the quintic','For f=X⁵−4X+2 the signs at −2,−1,0,1,2 change on (−2,−1),(0,1),(1,2). The intermediate value theorem gives three roots. Descartes bounds positive roots by two and negative roots by one. Prove the exact count.'],
+      {extend:[densePolynomials,factorTools,primeSize,factorExamples,cubePolynomial,subfieldDefinitions,quinticPolynomial,radicalExtensions].join('\n\n'),name:'realCountThree',
+        binders:'(H : PermutationFamily) (rules : QuinticPermutationRules H)',goal:'rules.positive+rules.negative=3',hint:['分别将上界和下界合并为正根数、负根数的等式，再相加。','Use antisymmetry on each upper and lower bound before adding.'],takeaway:['余下两个非实根互为共轭，复共轭恰好给出一个换位。','The remaining nonreal roots are conjugate. Complex conjugation acts by a single transposition.'],
+        steps:['obtain ⟨p, n⟩ := rules.intervals countedIntervals','obtain ⟨u, v⟩ := rules.descartes','rw [Nat.le_antisymm u p, Nat.le_antisymm v n]'],invalid:['exact rules.descartes.1']}),
+    exercise(['一个不能用根式解的方程','对 X⁵−4X+2 在素数 2 处用 Eisenstein。不可约使群在五个根上传递，群阶被 5 整除；Cauchy 给出的五阶置换必是五循环。结合实根计数得到的换位，识别整个群。特征零的根式可解判据将根式塔与伽罗瓦群可解性联系起来。'],
+      ['A specific equation not solvable by radicals','Apply Eisenstein at 2 to X⁵−4X+2. Irreducibility gives transitivity on five roots, so the group order is divisible by five; Cauchy then gives a five-cycle. Combine it with conjugation and apply the characteristic-zero criterion relating radical towers to solvable Galois groups.'],
+      {binders:'(eisenstein : ∀ (p : DenseNonzero Int) (k : Nat), EisensteinAt k p → Irreducible (toRationalPolynomial p)) (H : PermutationFamily) (rules : QuinticPermutationRules H) (simple : SimpleAlternatingFive) (normal : NormalInAlternating (Derived EvenPerm))',goal:'¬ SolvableByRadicals quinticRat',
+        hint:['假设有根式塔，从判据取得可解性，再用五循环和换位得到 S₅。','Assume a radical tower, infer solvability, then use the five-cycle and transposition to obtain S₅.'],takeaway:['这个具体方程没有根式解，因此不可能为所有五次方程给出通用根式公式。','This quintic is not solvable by radicals, excluding a radical formula for all quintics.'],
+        steps:['intro tower','have irr := eisenstein quinticInt 2 quintTest','have cycle := rules.primeDegreeCycle irr','have swap := rules.conjugation (realCountThree H rules)','have full := groupFromQuinticData H cycle swap','exact symmetricNotSolvable H full simple normal (rules.radicals.mp tower)'],invalid:['intro tower\nexact rules.radicals.mp tower']}),
+  ],
+});

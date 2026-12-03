@@ -1,6 +1,6 @@
 # 抽象代数 · Abstract Algebra
 
-面向初学者的中英双语 Lean 积木游戏。现有 29 个世界、422 关。从二元运算走到群与环，用多项式构造商空间，学习域、向量空间与模。参考解中位数为 5 行，最长 19 行。所有证明在本机的 Lean 内核中检查，使用课程自带的材料与 Lean 核心库。
+面向初学者的中英双语 Lean 积木游戏。现有 36 个世界、476 关。从二元运算走到群与环，用多项式构造商空间，学习域、向量空间与模。参考解中位数为 5 行，最长 19 行。所有证明在本机的 Lean 内核中检查，使用课程自带的材料与 Lean 核心库。
 
 [从第一块积木开始](https://ai4mathproject.github.io/brick_aa/?lang=zh&level=algebra-tools-1) · [课程地图](https://ai4mathproject.github.io/brick_aa/?map=1&lang=zh) · [English](https://ai4mathproject.github.io/brick_aa/?lang=en) · [来源与许可](NOTICE.md)
 
@@ -37,6 +37,13 @@
 | 27 | [分式域与唯一延拓](https://ai4mathproject.github.io/brick_aa/?level=algebra-fractions-1&lang=zh) | 9 | 把非零分母组成等价类，构造分式域，证明整环嵌入域后怎样唯一延拓。 |
 | 28 | [向量空间、基与维数](https://ai4mathproject.github.io/brick_aa/?level=algebra-vector-spaces-1&lang=zh) | 7 | 用坐标区分张成与独立，按列读矩阵，通过余式求多项式商空间的一组基。 |
 | 29 | [模、商模与正合列](https://ai4mathproject.github.io/brick_aa/?level=algebra-modules-1&lang=zh) | 9 | 把标量从域换成环，检验生成与自由，再亲证整数短正合列为何不分裂。 |
+| 30 | [添根、单扩张与极小多项式](https://ai4mathproject.github.io/brick_aa/?level=algebra-simple-extensions-1&lang=zh) | 13 | 把域嵌入更大的域，用代入的核刻画极小多项式，构造有理数添平方根的模型。 |
+| 31 | [扩张次数、塔式公式与尺规](https://ai4mathproject.github.io/brick_aa/?level=algebra-field-degree-1&lang=zh) | 7 | 把两层基排列成矩形，用所得次数排除尺规倍立方。 |
+| 32 | [分裂域、正规性与可分性](https://ai4mathproject.github.io/brick_aa/?level=algebra-splitting-1&lang=zh) | 6 | 用导数分辨重根，从一个实立方根找出它缺少的共轭根。 |
+| 33 | [有限域与 Frobenius](https://ai4mathproject.github.io/brick_aa/?level=algebra-finite-fields-1&lang=zh) | 8 | 从四元域中的逆元走到十六元域的不动点，再用幂与维数判定子域。 |
+| 34 | [自同构、固定域与伽罗瓦对应](https://ai4mathproject.github.io/brick_aa/?level=algebra-galois-1&lang=zh) | 6 | 独立改变两个平方根的符号，用子群反向找全三个二次中间域。 |
+| 35 | [单位根与分圆域](https://ai4mathproject.github.io/brick_aa/?level=algebra-cyclotomic-1&lang=zh) | 7 | 在正五边形上读本原单位根的指数，识别唯一二次子域。 |
+| 36 | [可解群、根式与五次方程](https://ai4mathproject.github.io/brick_aa/?level=algebra-radicals-1&lang=zh) | 7 | 在四个根上重遇正方形，再用一个具体五次式的群解释根式的极限。 |
 
 第一世界介绍参考解所用的 tactic，包括按方向改写、应用假设、拆分目标、构造和提取见证、有限分类与归纳。第二世界开始学习群公理。正在学习的关卡可以保存草稿并切换到代码编辑器。
 

@@ -24,6 +24,7 @@ jobs:
           key: aa-packs-v1-${{ hashFiles('package-lock.json', 'scripts/course-packs.mjs') }}-${{ hashFiles('course/algebra/*.js') }}
           restore-keys: |
             aa-packs-v1-${{ hashFiles('package-lock.json', 'scripts/course-packs.mjs') }}-
+            aa-packs-v1-
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: node --test test/course.test.mjs

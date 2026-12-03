@@ -44,7 +44,7 @@ test('native engine map matches the new route and only links to valid prerequisi
   assert.equal(c.size,1);
   const map=courseMapData({levels,catalog:c,drafts:new Map(),lastVisits:new Map(),index:0});
   assert.equal(map.total,levels.length);
-  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,29);
+  assert.deepEqual(map.worlds.map(w=>w.id),worlds.map(w=>w.id));assert.equal(map.worlds.length,36);
   for(const [a,b] of map.graph.edges) assert.ok(map.graph.nodes[a][1] < map.graph.nodes[b][1]);
   const entries=map.worlds.flatMap(w=>w.entries);
   for(const e of entries) for(const ref of e.references) assert.ok(byId.has(ref.id));

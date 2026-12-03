@@ -9,8 +9,18 @@ import {irreducibleWorld} from './irreducibility.js';
 import {fractionWorld} from './fractions.js';
 import {vectorWorld} from './vector-spaces.js';
 import {moduleWorld} from './modules.js';
+import {extensionWorldOne} from './simple-extensions.js';
+import {degreeWorld} from './field-degree.js';
+import {splittingWorld} from './splitting-fields.js';
+import {finiteFieldsWorld} from './finite-fields.js';
+import {galoisWorld} from './galois.js';
+import {cyclotomicWorld} from './cyclotomic.js';
+import {radicalsWorld} from './radicals.js';
 
 export const laterWorlds = [
   ringsWorld, domainWorld, modRingWorld, ringMapsWorld, factorWorld, primeWorld, crtWorld, polynomialWorld,
-  irreducibleWorld, fractionWorld, vectorWorld, moduleWorld,
+  irreducibleWorld, fractionWorld, vectorWorld, moduleWorld, extensionWorldOne, degreeWorld, splittingWorld, finiteFieldsWorld,
+  galoisWorld,
+  cyclotomicWorld,
+  radicalsWorld,
 ];

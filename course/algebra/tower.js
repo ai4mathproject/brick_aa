@@ -106,13 +106,18 @@ const correspondence=algebraWorld({...base,prelude:quotientFoundation,uses:alrea
     ['constructor', 'use 1', 'constructor', 'exact H.unit', 'rfl', 'constructor','intro u v hu hv','obtain ⟨a, ha, rfl⟩ := hu','obtain ⟨b, hb, rfl⟩ := hv',
       'use a*b', 'constructor', 'exact H.product ha hb', 'rfl','intro u hu','obtain ⟨a, ha, rfl⟩ := hu','use a⁻¹', 'constructor', 'exact H.inverse ha', 'rfl'],'exact H.unit'),
 ]});
-const clocks=algebraWorld({...base,lessons:[
+const clockBounds = `theorem bySix {n : Nat} (even : n%2=0) (third : n%3=0) : n%6=0 := by omega
+theorem belowTwelveSix (x : Fin 12) (six : x.val%6=0) : x=0 ∨ x=6 := by
+  have bound := x.isLt
+  have two : x.val=0 ∨ x.val=6 := by omega
+  exact two.imp (fun h => Fin.ext h) (fun h => Fin.ext h)`;
+const clocks=algebraWorld({...base,prelude:clockBounds,lessons:[
   ql(14,['模十二的第二同构定理','The second isomorphism theorem modulo twelve'],
     ['在十二格钟面上 H 是偶数，N 是 3 的倍数。为 H 到模 3 钟面的三个读数选择偶数代表，然后检验其核恰为 H∩N。','On the twelve-hour clock H consists of evens and N of multiples of three. Choose even representatives of all three outputs modulo three and test their kernel.'],
     ['选择一个读成 1 的偶数和一个读成 2 的偶数。','Pick an even residue reading 1 and one reading 2.'],
     ['H∩N 是 {0,6}。商掉这两个元素后，H 的像是整个三格钟面。','The intersection is {0,6}. The image after quotienting H is the entire three-hour clock.'],
     '', '∃ a b : Fin 12, a.val % 2 = 0 ∧ a.val % 3 = 1 ∧ b.val % 2 = 0 ∧ b.val % 3 = 2 ∧ ∀ x : Fin 12, x.val % 2 = 0 → (x.val % 3 = 0 ↔ x = 0 ∨ x = 6)',
-    ['use 4', 'use 2', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'rfl','decide'],'use 1\nuse 2\nconstructor\nrfl',{}),
+    ['use 4', 'use 2', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'rfl', 'constructor', 'rfl','intro x even','constructor','intro third','exact belowTwelveSix x (bySix even third)','rintro (rfl | rfl)','rfl','rfl'],'use 1\nuse 2\nconstructor\nrfl',{}),
   ql(15,['先模十二，再模四','Reduce modulo twelve, then modulo four'],
     ['从整数取模 12 得代表，再映到模 4。先证明直接取模 4 得到同一个数，再找出十二格中的核。','Reduce an integer modulo twelve, then modulo four. Compare with direct reduction and identify the kernel inside the twelve residues.'],
     ['先用 Int.emod_emod_of_dvd 把嵌套取余化为整除问题，给出 4 整除 12 的见证；核可以在十二个候选中逐项核对。','Use Int.emod_emod_of_dvd to reduce the equality to divisibility and supply a witness that 4 divides 12. Check membership in the kernel on the twelve residues.'],
